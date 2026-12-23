@@ -1,0 +1,9 @@
+.git
+.direnv
+result
+result-*
+artifacts
+outputs
+__pycache__
+*.py[cod]
+ci/lit/output

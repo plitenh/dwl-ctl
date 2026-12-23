@@ -1,45 +1,109 @@
 { pkgs }:
 
 let
-  repo-hygiene = pkgs.writeShellApplication {
-    name = "dwl-ctl-repo-hygiene";
-    runtimeInputs = [
-      pkgs.git
-      pkgs.shellcheck
-      pkgs.shfmt
-    ];
-    text = ''
-      set -euo pipefail
-      root="$(git rev-parse --show-toplevel)"
+  root = ../.;
 
-      test -f "$root/.gitmodules"
-      test -d "$root/third_party/sglang/.git"
-      test -d "$root/patches/sglang"
-      test -f "$root/docker/Dockerfile.dev"
-      test -f "$root/docker/Dockerfile.rocm"
-      test -f "$root/PROTECT.md"
-      test -f "$root/CONTRIBUTING.md"
+  repo-hygiene =
+    pkgs.runCommand "dwl-ctl-repo-hygiene"
+      {
+        nativeBuildInputs = [
+          pkgs.git
+          pkgs.shellcheck
+          pkgs.shfmt
+        ];
+        inherit root;
+      }
+      ''
+        set -euo pipefail
+        test -f "$root/.gitmodules"
+        test -d "$root/patches/sglang"
+        test -f "$root/PROTECT.md"
+        test -f "$root/CONTRIBUTING.md"
+        test -f "$root/.github/CODEOWNERS"
+        test -f "$root/.github/pull_request_template.md"
+        test -f "$root/ci/docker/Dockerfile"
+        test -f "$root/ci/docker/build.sh"
+        test -f "$root/ci/docker/configuration.nix"
+        test -f "$root/ci/sglang/run_ocr_color.py"
+        test -f "$root/ci/sglang/serve_ocr.sh"
+        test -f "$root/ci/wayland/wayland_flatpak_steam.sh"
+        test -f "$root/nix/sglang.nix"
+        test -f "$root/scripts/recycle-sglang-upstream.sh"
+        test ! -e "$root/docker"
+        test ! -e "$root/docs"
+        test ! -e "$root/README.md"
+        test ! -e "$root/.github/workflows/pr.yml"
+        touch "$out"
+      '';
 
-      git -C "$root" submodule status --recursive >/dev/null
+  shell-scripts =
+    pkgs.runCommand "dwl-ctl-shell-scripts"
+      {
+        nativeBuildInputs = [
+          pkgs.shellcheck
+          pkgs.shfmt
+          pkgs.findutils
+        ];
+        inherit root;
+      }
+      ''
+        set -euo pipefail
+        while IFS= read -r file; do
+          shellcheck "$file"
+          shfmt -d "$file"
+        done < <(find "$root/scripts" "$root/ci" -type f -name '*.sh' -print | sort)
+        touch "$out"
+      '';
 
-      echo "[dwl-ctl] repo hygiene ok"
-    '';
-  };
+  python-syntax =
+    pkgs.runCommand "dwl-ctl-python-syntax"
+      {
+        nativeBuildInputs = [ pkgs.python3 ];
+        inherit root;
+      }
+      ''
+            set -euo pipefail
+            python3 - "$root" <<'PY'
+        import ast
+        import pathlib
+        import sys
 
-  shell-scripts = pkgs.writeShellApplication {
-    name = "dwl-ctl-shell-scripts";
-    runtimeInputs = [
-      pkgs.shellcheck
-      pkgs.shfmt
-    ];
-    text = ''
-      set -euo pipefail
-      root="$(git rev-parse --show-toplevel)"
-      shellcheck "$root"/scripts/*.sh
-      shfmt -d "$root"/scripts
-      echo "[dwl-ctl] shell scripts ok"
-    '';
-  };
-in {
-  inherit repo-hygiene shell-scripts;
+        root = pathlib.Path(sys.argv[1])
+        for path in root.rglob("*.py"):
+            ast.parse(path.read_text(), filename=str(path))
+        PY
+            touch "$out"
+      '';
+
+  ci-config =
+    pkgs.runCommand "dwl-ctl-ci-config"
+      {
+        nativeBuildInputs = [
+          pkgs.python3
+          pkgs.python3Packages.pyyaml
+        ];
+        inherit root;
+      }
+      ''
+        set -euo pipefail
+        python3 - "$root" <<'PY'
+        import pathlib
+        import sys
+
+        import yaml
+
+        root = pathlib.Path(sys.argv[1])
+        with (root / ".github/workflows/ci.yml").open() as stream:
+            yaml.safe_load(stream)
+        PY
+        touch "$out"
+      '';
+in
+{
+  inherit
+    repo-hygiene
+    shell-scripts
+    python-syntax
+    ci-config
+    ;
 }

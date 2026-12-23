@@ -1,8 +1,8 @@
 # Contributing to dwl-ctl
 
-> 仓库属性：public、默认分支 `main`、允许 fork、Issues 开启、Wiki 关闭、Projects 开启。
+Repository settings: public, default branch `main`, fork enabled, Issues enabled, Wiki disabled, Projects enabled.
 
-## 环境准备
+## Environment
 
 ```bash
 git clone https://github.com/plitenh/dwl-ctl.git
@@ -11,79 +11,66 @@ git submodule update --init --recursive
 nix develop
 ```
 
-如果你用 GitHub CLI：
+GitHub CLI users:
 
 ```bash
 gh auth login
 gh repo set-default plitenh/dwl-ctl
 ```
 
-## 分支与提交
+## Branches and commits
 
-- 不要直接向 `main` push。
-- 从最新 `main` 创建分支，命名建议：
-  - `feat/<topic>`
-  - `fix/<topic>`
-  - `bench/<topic>`
-  - `docs/<topic>`
-- 一个 PR 只做一件事。
-- commit message 使用 Conventional Commits：
-  - `feat: add screen capture scaffold`
-  - `fix: pin rocm base image`
-  - `bench: add qwen4-35b baseline`
+- Do not push directly to `main`.
+- Branch names: `feat/<topic>`, `fix/<topic>`, `bench/<topic>`, `ci/<topic>`.
+- One PR should change one concern.
+- Use Conventional Commits, for example `feat:`, `fix:`, `bench:`, `ci:`.
 
-## 代码风格
+## Code style
 
 ```bash
 nix fmt
-make flake-check
+nix flake check --no-build --no-update-lock-file
+lit -v ci/lit/suites/qor ci/lit/suites/signoff
 ```
 
-尚未写应用代码前，提交内容必须保持仓库骨架清晰；新增实现时补对应测试。
+Shell scripts must pass `shellcheck` and `shfmt -d`.
 
-## SGLang patch 流程
+## SGLang patch flow
 
-所有 SGLang 改动以 patch 方式进入，不能直接改 submodule 后提交主仓库。
+All SGLang changes enter as ordered patches under `patches/sglang/`.
 
 ```bash
 cd third_party/sglang
 git switch -c dwl-ctl/<topic>
-# 修改、测试
+# change and test locally
 git add -A
 git commit
 git format-patch -1 -o ../../patches/sglang
 cd ../..
 ```
 
-然后：
+Then:
 
-1. 更新 `patches/sglang/NOTES.md`。
-2. 只提交 `patches/sglang/*.patch` 和 `NOTES.md`。
-3. 不要把 submodule 的 patched commit 作为主仓库 gitlink 提交。
-4. 需要同步上游时，先把 submodule 拉回基础 commit，再更新主仓库指针。
+1. Update `patches/sglang/NOTES.md` with motivation, impact, and benchmark.
+2. Commit only `patches/sglang/*.patch` and `NOTES.md`.
+3. Do not commit the submodule at a patched commit.
+4. When syncing upstream, reset the submodule to the upstream base before moving the main repo pointer.
 
-验证 patch：
+Verify patches:
 
 ```bash
-make patch-apply
+bash scripts/apply-patches.sh
 ```
 
-## PR 检查
+## PR checks
 
-PR 必须满足：
+Before opening a PR:
 
-- CI 全绿
-- 文档与代码同步更新
-- 不包含敏感信息
-- 大文件已忽略
-- 对 `PROTECT.md` 的红线逐条自检
+- CI is green.
+- `PROTECT.md` red lines are satisfied.
+- No credentials, personal data, model weights, datasets, or large build artifacts.
+- SGLang changes are patch-only.
 
-## Issue
+## Issues
 
-公开仓库开启 Issues，欢迎提交：
-
-- 缺陷复现步骤与环境
-- 性能优化思路
-- 文档错误
-
-不要通过 Issue 暴露 token、ADP ID 或个人联系方式。
+Open an Issue for reproducible defects, performance observations, or build problems. Do not expose tokens, ADP IDs, or personal contact information.

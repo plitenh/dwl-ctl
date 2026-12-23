@@ -8,14 +8,14 @@ PATCH_DIR="$ROOT/patches/sglang"
 cd "$SGLANG_DIR"
 
 if [[ -n "$(git status --porcelain)" ]]; then
-  echo "[dwl-ctl] submodule has uncommitted changes; commit them first"
-  exit 1
+	echo "[dwl-ctl] submodule has uncommitted changes; commit them first"
+	exit 1
 fi
 
 count="$(git rev-list --count HEAD...origin/main 2>/dev/null || echo 0)"
 if [[ "$count" == "0" ]]; then
-  echo "[dwl-ctl] no commits ahead of origin/main to export"
-  exit 0
+	echo "[dwl-ctl] no commits ahead of origin/main to export"
+	exit 0
 fi
 
 mkdir -p "$PATCH_DIR"
