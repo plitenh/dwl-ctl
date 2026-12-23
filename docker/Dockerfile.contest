@@ -1,0 +1,17 @@
+# syntax=docker/dockerfile:1
+#
+# 方向二提交用 Dockerfile 模板。
+# 正式提交时 FROM 必须改成赛事统一镜像并写 digest。
+
+ARG SGLANG_BASE_IMAGE=placeholder/contest-sglang:base
+FROM ${SGLANG_BASE_IMAGE}
+
+WORKDIR /workspace
+
+COPY third_party/sglang /workspace/sglang
+COPY patches/sglang /workspace/patches/sglang
+COPY scripts/apply-patches.sh /workspace/scripts/apply-patches.sh
+
+RUN bash /workspace/scripts/apply-patches.sh /workspace/sglang /workspace/patches/sglang
+
+CMD ["sleep", "infinity"]

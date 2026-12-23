@@ -1,0 +1,40 @@
+# syntax=docker/dockerfile:1
+#
+# Cross-platform development image for Windows/macOS/Linux.
+# `python:3.12-slim-bookworm` is multi-arch, so it also runs on Apple Silicon.
+
+FROM python:3.12-slim-bookworm
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:latest /uvx /usr/local/bin/uvx
+
+ARG USERNAME=dwl
+ARG USER_UID=1000
+ARG USER_GID=1000
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    UV_LINK_MODE=copy
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        bash \
+        ca-certificates \
+        curl \
+        git \
+        gnupg \
+        jq \
+        make \
+        openssh-client \
+        ripgrep \
+        shellcheck \
+        shfmt \
+        tree \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN groupadd --gid "$USER_GID" "$USERNAME" \
+    && useradd --uid "$USER_UID" --gid "$USER_GID" --create-home --shell /bin/bash "$USERNAME"
+
+USER "$USERNAME"
+WORKDIR /workspace
+
+CMD ["sleep", "infinity"]

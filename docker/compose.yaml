@@ -1,0 +1,31 @@
+services:
+  dev:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.dev
+    working_dir: /workspace
+    volumes:
+      - ..:/workspace
+    stdin_open: true
+    tty: true
+
+  sglang-rocm:
+    profiles: [gpu]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.rocm
+    working_dir: /workspace
+    volumes:
+      - ..:/workspace
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    group_add:
+      - video
+      - render
+    ipc: host
+    shm_size: 16gb
+    ports:
+      - "30000:30000"
+    stdin_open: true
+    tty: true
