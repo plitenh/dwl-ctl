@@ -1,0 +1,10 @@
+1. 找合适image，完成dockerfile环境的部署，环境包括flatpak支持的：steam、Feishu，nix环境。可和ci用一种dockerfile，演示环境用注释开关即可
+
+2.ci应该跑哪些：sglang+patch的构建、软件的速度、QoR和signoff，应该具备几个操作的benchmark，而sglang的benchmark应该是针对模型能力做测试。这些是使用python部署在本地网络跑的，所以验收工具用llvm
+lit + pyinstaller +
+hydra，目前还不能确定的是几个benchmark，可能在27好左右，高强度地跑几次sglang的类似模型部署，但具体的，仍然需要看魔塔给出的模型总参和激活参数，以及amd卡的pcie或AXI性能
+
+3. 关于视觉，要讲的不多，我已经在存储介质S7的works/cluster的一些项目中实现了一部分；核心难度在内存的PID处理，ROI的固定、wayland protocal的处理，我计划把src分为三部分，即mm/ vision/
+ocr/，另外ocr的小模型也可以用sglang部署，多开一个挖掘点
+
+4. 关于sglang部署，我并没有实际操作过，总之缓存命中和量化精度是核心

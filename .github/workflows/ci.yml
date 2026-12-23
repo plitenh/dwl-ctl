@@ -1,0 +1,95 @@
+name: ci
+
+on:
+  push:
+    branches: [main, ci-docker-unified]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      run_real:
+        description: Run GPU-backed SGLang OCR and privileged Wayland desktop jobs
+        type: boolean
+        default: false
+      runner_label:
+        description: Runner label for real SGLang/Wayland jobs
+        type: string
+        default: ubuntu-latest
+
+permissions:
+  contents: read
+
+jobs:
+  nix-static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: DeterminateSystems/nix-installer-action@v16
+
+      - uses: DeterminateSystems/magic-nix-cache-action@v8
+
+      - name: Nix flake static check
+        run: nix flake check --no-build --no-update-lock-file
+
+      - name: Nix format check
+        run: nix fmt -- --check .
+
+  docker-static:
+    needs: nix-static
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Static-check SGLang OCR client
+        run: python -m py_compile ci/sglang/run_ocr_color.py
+
+      - name: Shell syntax check
+        run: bash -n ci/docker/build.sh ci/sglang/serve_ocr.sh ci/wayland/wayland_flatpak_steam.sh
+
+      - name: Docker build script self-check
+        run: bash ci/docker/build.sh help
+
+      - name: Dockerfile target self-check
+        run: |
+          docker buildx build --check \
+            -f ci/docker/Dockerfile \
+            --build-arg NIX_BASE_IMAGE=scratch \
+            --build-arg UBUNTU_RUNTIME_IMAGE=scratch \
+            --build-arg GPU_RUNTIME_IMAGE=scratch \
+            --build-arg SGLANG_IMAGE=scratch \
+            .
+
+  sglang-ocr:
+    needs: docker-static
+    if: github.event_name == 'workflow_dispatch' && inputs.run_real
+    runs-on: ${{ inputs.runner_label }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build SGLang OCR runtime
+        run: bash ci/docker/build.sh sglang-runtime
+
+      - name: Run SGLang OCR color serialization
+        run: bash ci/docker/build.sh run-sglang ci/sglang/serve_ocr.sh
+
+  wayland-desktop:
+    needs: docker-static
+    if: github.event_name != 'workflow_dispatch' || inputs.run_real
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build demo-desktop image
+        run: bash ci/docker/build.sh demo-desktop
+
+      - name: Run dwl + Flatpak + Steam smoke
+        run: bash ci/docker/build.sh run-demo ci/wayland/wayland_flatpak_steam.sh
