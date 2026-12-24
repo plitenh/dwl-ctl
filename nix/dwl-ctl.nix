@@ -1,4 +1,14 @@
-{ lib, stdenv, cmake, pkg-config, libpng, curl, json_c, openssl, sqlite }:
+{
+  lib,
+  stdenv,
+  cmake,
+  pkg-config,
+  libpng,
+  curl,
+  json_c,
+  openssl,
+  sqlite,
+}:
 
 stdenv.mkDerivation {
   pname = "dwl-ctl";
