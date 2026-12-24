@@ -50,6 +50,9 @@ the default model name is `PaddleOCR-VL-1.6`, and the default output path is
 `outputs/ocr_colors.json`. A compatible local Ollama endpoint can also be
 used. The model server is not started by the `dwl-ctl` command.
 
+Color extraction is intentionally simple and will be refined as the output
+contract and evaluation mature.
+
 ### Serialized memory and feedback
 
 When enabled, the client stores normalized OCR JSON in a local SQLite database.
@@ -197,7 +200,8 @@ native OCR executable.
 - **macOS:** Darwin flake outputs are declared; the current Wayland desktop and
   GPU serving workflows are Linux-specific.
 - **Windows:** there is no first-class Windows build or CI target.
-- **Python and uv:** the native `dwl-ctl` executable is C. Python and uv remain
+- **Python and uv (planned deprecation):** the native `dwl-ctl` executable is
+  C. Python and uv remain
   in SGLang build and integration helpers; they are not required to run the
   native OCR client.
 
