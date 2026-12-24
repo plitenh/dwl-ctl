@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "dwl-ctl pixel_form",
+  "type": "object",
+  "required": ["version", "kind", "transfer", "encoding", "units", "origin", "size", "regions"],
+  "properties": {
+    "version": {"const": 1},
+    "kind": {"const": "pixel_form"},
+    "transfer": {"const": "serialize_form_not_image"},
+    "baseline": {"type": "string"},
+    "encoding": {"type": "string"},
+    "units": {"const": "px"},
+    "origin": {"const": "top-left"},
+    "observation": {"type": "string"},
+    "size": {
+      "type": "object",
+      "required": ["w", "h"],
+      "properties": {
+        "w": {"type": "integer", "minimum": 1},
+        "h": {"type": "integer", "minimum": 1}
+      },
+      "additionalProperties": false
+    },
+    "recognize": {"type": "object"},
+    "fill": {"type": "object"},
+    "filter": {"type": "object"},
+    "stats": {"type": "object"},
+    "regions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "class_id", "area", "center", "bbox", "color"],
+        "properties": {
+          "id": {"type": "integer", "minimum": 0},
+          "class_id": {"type": "integer", "minimum": 0},
+          "area": {"type": "integer", "minimum": 1},
+          "center": {
+            "type": "object",
+            "required": ["x", "y", "cx", "cy"],
+            "properties": {
+              "x": {"type": "number"},
+              "y": {"type": "number"},
+              "cx": {"type": "integer"},
+              "cy": {"type": "integer"}
+            }
+          },
+          "bbox": {
+            "type": "object",
+            "required": ["x", "y", "w", "h"],
+            "properties": {
+              "x": {"type": "integer", "minimum": 0},
+              "y": {"type": "integer", "minimum": 0},
+              "w": {"type": "integer", "minimum": 1},
+              "h": {"type": "integer", "minimum": 1}
+            }
+          },
+          "color": {
+            "type": "object",
+            "required": ["r", "g", "b", "hex"],
+            "properties": {
+              "r": {"type": "integer", "minimum": 0, "maximum": 255},
+              "g": {"type": "integer", "minimum": 0, "maximum": 255},
+              "b": {"type": "integer", "minimum": 0, "maximum": 255},
+              "hex": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}
+            }
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": true
+}

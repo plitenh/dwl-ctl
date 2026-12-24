@@ -13,6 +13,17 @@
         "aarch64-darwin"
       ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f system nixpkgs.legacyPackages.${system});
+      nativePackages = forAllSystems (
+        _: pkgs:
+        let
+          dwlCtl = pkgs.callPackage ./nix/dwl-ctl.nix { };
+        in
+        {
+          dwl-ctl = dwlCtl;
+          default = dwlCtl;
+          vision-ocr = dwlCtl;
+        }
+      );
     in
     {
       formatter = forAllSystems (_: pkgs: pkgs.nixfmt);
@@ -27,25 +38,40 @@
 
       checks = forAllSystems (_: pkgs: import ./nix/checks.nix { inherit pkgs; });
 
-      packages.x86_64-linux.wayland-desktop = nixpkgs.legacyPackages.x86_64-linux.buildEnv {
-        name = "dwl-ctl-wayland-desktop";
-        paths = with nixpkgs.legacyPackages.x86_64-linux; [
-          dwl
-          fcitx5
-          grim
-          slurp
-          wlr-randr
-          wtype
-        ];
-        pathsToLink = [
-          "/bin"
-          "/share"
-        ];
+      packages = nativePackages // {
+        x86_64-linux = nativePackages.x86_64-linux // {
+          wayland-desktop = nixpkgs.legacyPackages.x86_64-linux.buildEnv {
+            name = "dwl-ctl-wayland-desktop";
+            paths = with nixpkgs.legacyPackages.x86_64-linux; [
+              dwl
+              fcitx5
+              grim
+              slurp
+              wlr-randr
+              wtype
+            ];
+            pathsToLink = [
+              "/bin"
+              "/share"
+            ];
+          };
+        };
       };
 
-      apps.x86_64-linux = import ./nix/sglang.nix {
-        pkgs = nixpkgs.legacyPackages.x86_64-linux;
-      };
+      apps.x86_64-linux =
+        let
+          pkgs = nixpkgs.legacyPackages.x86_64-linux;
+          app = {
+            type = "app";
+            program = "${nativePackages.x86_64-linux.dwl-ctl}/bin/dwl-ctl";
+            meta.description = "Run the native dwl-ctl command line tool";
+          };
+        in
+        (import ./nix/sglang.nix { inherit pkgs; })
+        // {
+          dwl-ctl = app;
+          default = app;
+        };
 
       nixosConfigurations.dwl-ctl-demo = nixpkgs.lib.nixosSystem {
         system = "x86_64-linux";
