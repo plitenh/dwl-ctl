@@ -8,6 +8,7 @@
 #include <json-c/json.h>
 
 #include <errno.h>
+#include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,9 +17,6 @@
 #include <time.h>
 #include <unistd.h>
 
-#define DEFAULT_IMAGE_URL \
-    "https://resources.modelscope.cn/race/image/" \
-    "7a76610c-befe-4f56-8e6a-5f00ed57a0c6.png"
 #define DEFAULT_BASE_URL "http://127.0.0.1:30000/v1"
 #define DEFAULT_MODEL "PaddleOCR-VL-1.6"
 #define DEFAULT_OUTPUT "outputs/ocr_colors.json"
@@ -34,6 +32,10 @@ typedef struct {
     const char *label_guess;
     const char *corrected_text;
     const char *task_id;
+    int pid;
+    int screen_width;
+    int screen_height;
+    int pid_set;
     int parse_sample;
     int image_url_set;
     int memory_enabled;
@@ -45,17 +47,32 @@ static void usage(FILE *stream, const char *program) {
             "Usage: %s [--base-url URL] [--model NAME] [--image-url URL] "
             "[--image-file PATH] [--output PATH] [--memory-dir DIR|--no-memory] "
             "[--feedback success|failure] [--label-guess NAME] "
-            "[--corrected-text TEXT] [--task-id ID] [--parse-sample]\n"
+            "[--corrected-text TEXT] [--task-id ID] [--pid PID] "
+            "[--screen-width PX] [--screen-height PX] [--parse-sample]\n"
             "Send an image to a local OpenAI-compatible model endpoint and "
             "write normalized OCR/color JSON.\n",
             program);
+}
+
+static int parse_positive_int(const char *text, int *value) {
+    if (!text || !text[0]) {
+        return -1;
+    }
+    char *end = NULL;
+    errno = 0;
+    long parsed = strtol(text, &end, 10);
+    if (errno || !end || *end || parsed <= 0 || parsed > INT_MAX) {
+        return -1;
+    }
+    *value = (int)parsed;
+    return 0;
 }
 
 static int parse_args(int argc, char **argv, Options *options) {
     *options = (Options){
         .base_url = DEFAULT_BASE_URL,
         .model = DEFAULT_MODEL,
-        .image_url = DEFAULT_IMAGE_URL,
+        .image_url = NULL,
         .image_file = NULL,
         .output = DEFAULT_OUTPUT,
         .memory_dir = NULL,
@@ -63,6 +80,10 @@ static int parse_args(int argc, char **argv, Options *options) {
         .label_guess = NULL,
         .corrected_text = NULL,
         .task_id = NULL,
+        .pid = 0,
+        .screen_width = 2560,
+        .screen_height = 1440,
+        .pid_set = 0,
         .parse_sample = 0,
         .image_url_set = 0,
         .memory_enabled = 1,
@@ -104,6 +125,28 @@ static int parse_args(int argc, char **argv, Options *options) {
             target = &options->corrected_text;
         } else if (strcmp(argv[i], "--task-id") == 0) {
             target = &options->task_id;
+        } else if (strcmp(argv[i], "--pid") == 0) {
+            if (++i >= argc ||
+                parse_positive_int(argv[i], &options->pid) < 0) {
+                fprintf(stderr, "--pid must be a positive integer\n");
+                return -1;
+            }
+            options->pid_set = 1;
+            continue;
+        } else if (strcmp(argv[i], "--screen-width") == 0) {
+            if (++i >= argc ||
+                parse_positive_int(argv[i], &options->screen_width) < 0) {
+                fprintf(stderr, "--screen-width must be a positive integer\n");
+                return -1;
+            }
+            continue;
+        } else if (strcmp(argv[i], "--screen-height") == 0) {
+            if (++i >= argc ||
+                parse_positive_int(argv[i], &options->screen_height) < 0) {
+                fprintf(stderr, "--screen-height must be a positive integer\n");
+                return -1;
+            }
+            continue;
         } else {
             fprintf(stderr, "unknown argument: %s\n", argv[i]);
             usage(stderr, argv[0]);
@@ -118,6 +161,11 @@ static int parse_args(int argc, char **argv, Options *options) {
     }
     if (options->image_file && options->image_url_set) {
         fprintf(stderr, "--image-file and --image-url cannot be used together\n");
+        return -1;
+    }
+    if (!options->parse_sample && !options->image_file &&
+        !options->image_url_set) {
+        fprintf(stderr, "provide a pre-captured image with --image-file or --image-url\n");
         return -1;
     }
     if (options->feedback &&
@@ -143,19 +191,43 @@ static int parse_args(int argc, char **argv, Options *options) {
 
 static json_object *make_final_result(const char *model,
                                      const char *image_url,
-                                     json_object *parsed) {
+                                     json_object *parsed,
+                                     const Options *options) {
     json_object *result = json_object_new_object();
+    json_object *screen_size = json_object_new_object();
+    json_object *schema_version = NULL;
+    json_object *coordinate_space = NULL;
     json_object *ocr_text = NULL;
+    json_object *elements = NULL;
     json_object *colors = NULL;
     if (!result ||
+        !screen_size ||
+        !json_object_object_get_ex(parsed, "schema_version", &schema_version) ||
+        !json_object_object_get_ex(parsed, "coordinate_space", &coordinate_space) ||
         !json_object_object_get_ex(parsed, "ocr_text", &ocr_text) ||
+        !json_object_object_get_ex(parsed, "elements", &elements) ||
         !json_object_object_get_ex(parsed, "colors", &colors)) {
         if (result) json_object_put(result);
+        if (screen_size) json_object_put(screen_size);
         return NULL;
     }
+    json_object_object_add(screen_size, "width",
+                           json_object_new_int(options->screen_width));
+    json_object_object_add(screen_size, "height",
+                           json_object_new_int(options->screen_height));
     json_object_object_add(result, "model", json_object_new_string(model));
     json_object_object_add(result, "image_url", json_object_new_string(image_url));
+    json_object_object_add(result, "schema_version", json_object_get(schema_version));
+    json_object_object_add(result, "coordinate_space",
+                           json_object_get(coordinate_space));
+    if (options->pid_set) {
+        json_object_object_add(result, "pid", json_object_new_int(options->pid));
+    } else {
+        json_object_object_add(result, "pid", json_object_new_null());
+    }
+    json_object_object_add(result, "screen_size", screen_size);
     json_object_object_add(result, "ocr_text", json_object_get(ocr_text));
+    json_object_object_add(result, "elements", json_object_get(elements));
     json_object_object_add(result, "colors", json_object_get(colors));
     return result;
 }
@@ -243,6 +315,21 @@ static char *default_memory_directory(void) {
     return path;
 }
 
+static char *memory_model_key(const char *model) {
+    static const char prefix[] = "ocr-result-v2:";
+    size_t model_len = strlen(model);
+    if (model_len > SIZE_MAX - sizeof(prefix)) {
+        return NULL;
+    }
+    char *key = malloc(sizeof(prefix) + model_len);
+    if (!key) {
+        return NULL;
+    }
+    memcpy(key, prefix, sizeof(prefix) - 1u);
+    memcpy(key + sizeof(prefix) - 1u, model, model_len + 1u);
+    return key;
+}
+
 static void make_task_id(char *buffer, size_t buffer_len) {
     struct timespec now = {0};
     clock_gettime(CLOCK_REALTIME, &now);
@@ -294,6 +381,7 @@ int main(int argc, char **argv) {
     char mime_type[128] = "image/png";
     char *reply = NULL;
     char *owned_memory_dir = NULL;
+    char *memory_key = NULL;
     const char *memory_dir = options.memory_dir;
     char image_sha256[65] = {0};
     char generated_task_id[128] = {0};
@@ -305,7 +393,19 @@ int main(int argc, char **argv) {
                           options.feedback);
     int cache_hit = 0;
     int status = 1;
-    const char *sample_reply = "#ff0000 red, #00ff00 green, rgb(0,0,255)";
+    const char *sample_reply =
+        "{\"ocr_text\":\"Sign in\\nUsername\\nPassword\\nContinue\","
+        "\"elements\":["
+        "{\"text\":\"Sign in\",\"kind\":\"text\","
+        "\"bbox_1000\":[420,160,590,205],\"confidence\":0.98},"
+        "{\"text\":\"Username\",\"kind\":\"input\","
+        "\"bbox_1000\":[300,330,700,390],\"confidence\":0.94},"
+        "{\"text\":\"Password\",\"kind\":\"input\","
+        "\"bbox_1000\":[300,430,700,490],\"confidence\":0.96},"
+        "{\"text\":\"Continue\",\"kind\":\"button\","
+        "\"bbox_1000\":[400,560,600,620],\"confidence\":0.97}],"
+        "\"colors\":[{\"name\":\"blue\",\"hex\":\"#2468AC\","
+        "\"rgb\":[36,104,172],\"count\":1}]}";
 
     if (curl_global_init(CURL_GLOBAL_DEFAULT) != CURLE_OK) {
         fprintf(stderr, "could not initialize libcurl\n");
@@ -341,6 +441,11 @@ int main(int argc, char **argv) {
     }
 
     if (memory_enabled) {
+        memory_key = memory_model_key(model);
+        if (!memory_key) {
+            fprintf(stderr, "could not allocate OCR memory model key\n");
+            goto done;
+        }
         if (!memory_dir) {
             owned_memory_dir = default_memory_directory();
             memory_dir = owned_memory_dir;
@@ -356,7 +461,7 @@ int main(int argc, char **argv) {
             goto done;
         }
         memory_opened = 1;
-        int cache_status = ocr_memory_get(&memory, image_sha256, model, &parsed,
+        int cache_status = ocr_memory_get(&memory, image_sha256, memory_key, &parsed,
                                           error, sizeof(error));
         if (cache_status < 0) {
             fprintf(stderr, "%s\n", error);
@@ -392,19 +497,28 @@ int main(int argc, char **argv) {
             fprintf(stderr, "corrected OCR text is invalid: %s\n", error);
             goto done;
         }
-        json_object_put(parsed);
-        parsed = corrected;
+        json_object *corrected_ocr_text = NULL;
+        if (!json_object_object_get_ex(corrected, "ocr_text",
+                                       &corrected_ocr_text) ||
+            !json_object_is_type(corrected_ocr_text, json_type_string)) {
+            json_object_put(corrected);
+            fprintf(stderr, "corrected OCR text did not normalize to a string\n");
+            goto done;
+        }
+        json_object_object_add(parsed, "ocr_text",
+                               json_object_get(corrected_ocr_text));
+        json_object_put(corrected);
     }
 
     if (memory_opened) {
         if (options.feedback && strcmp(options.feedback, "failure") == 0 &&
             !options.corrected_text) {
-            if (ocr_memory_invalidate(&memory, image_sha256, model,
+            if (ocr_memory_invalidate(&memory, image_sha256, memory_key,
                                       error, sizeof(error)) < 0) {
                 fprintf(stderr, "%s\n", error);
                 goto done;
             }
-        } else if (ocr_memory_put(&memory, image_sha256, model, parsed,
+        } else if (ocr_memory_put(&memory, image_sha256, memory_key, parsed,
                                   error, sizeof(error)) < 0) {
             fprintf(stderr, "%s\n", error);
             goto done;
@@ -415,7 +529,7 @@ int main(int argc, char **argv) {
                 make_task_id(generated_task_id, sizeof(generated_task_id));
                 task_id = generated_task_id;
             }
-            if (ocr_memory_record_feedback(&memory, image_sha256, model, task_id,
+            if (ocr_memory_record_feedback(&memory, image_sha256, memory_key, task_id,
                                            options.feedback, options.label_guess,
                                            options.corrected_text,
                                            error, sizeof(error)) < 0) {
@@ -431,7 +545,7 @@ int main(int argc, char **argv) {
         }
     }
 
-    result = make_final_result(model, image_url, parsed);
+    result = make_final_result(model, image_url, parsed, &options);
     if (!result) {
         fprintf(stderr, "could not assemble OCR output JSON\n");
         goto done;
@@ -447,6 +561,7 @@ done:
     if (parsed) json_object_put(parsed);
     if (learning_summary) json_object_put(learning_summary);
     free(reply);
+    free(memory_key);
     ocr_buffer_free(&image);
     if (memory_opened) ocr_memory_close(&memory);
     free(owned_memory_dir);

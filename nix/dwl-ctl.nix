@@ -31,7 +31,7 @@ stdenv.mkDerivation {
   cmakeFlags = [ "-DCMAKE_BUILD_TYPE=Release" ];
 
   meta = {
-    description = "Native C vision, OCR, and memory modules for dwl-ctl";
+    description = "Native C image recognition and OCR tools for dwl-ctl";
     mainProgram = "dwl-ctl";
     platforms = lib.platforms.unix;
   };

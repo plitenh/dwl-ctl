@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "dwl-ctl visual recognition result",
+  "type": "object",
+  "required": [
+    "model",
+    "image_url",
+    "schema_version",
+    "coordinate_space",
+    "pid",
+    "screen_size",
+    "ocr_text",
+    "elements",
+    "colors"
+  ],
+  "properties": {
+    "model": {"type": "string"},
+    "image_url": {"type": "string"},
+    "schema_version": {"const": 2},
+    "coordinate_space": {"const": "normalized_1000"},
+    "pid": {"type": ["integer", "null"], "minimum": 1},
+    "screen_size": {
+      "type": "object",
+      "required": ["width", "height"],
+      "properties": {
+        "width": {"type": "integer", "minimum": 1},
+        "height": {"type": "integer", "minimum": 1}
+      },
+      "additionalProperties": false
+    },
+    "ocr_text": {"type": "string"},
+    "elements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["text", "kind", "bbox_1000"],
+        "properties": {
+          "text": {"type": "string"},
+          "kind": {
+            "type": "string",
+            "enum": ["text", "button", "input", "link", "icon", "other"]
+          },
+          "bbox_1000": {
+            "type": "array",
+            "prefixItems": [
+              {"type": "integer", "minimum": 0, "maximum": 1000},
+              {"type": "integer", "minimum": 0, "maximum": 1000},
+              {"type": "integer", "minimum": 0, "maximum": 1000},
+              {"type": "integer", "minimum": 0, "maximum": 1000}
+            ],
+            "items": false,
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "confidence": {"type": "number", "minimum": 0, "maximum": 1}
+        },
+        "additionalProperties": false
+      }
+    },
+    "colors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "hex", "rgb", "count"],
+        "properties": {
+          "name": {"type": "string"},
+          "hex": {"type": "string"},
+          "rgb": {
+            "type": "array",
+            "prefixItems": [
+              {"type": "integer", "minimum": 0, "maximum": 255},
+              {"type": "integer", "minimum": 0, "maximum": 255},
+              {"type": "integer", "minimum": 0, "maximum": 255}
+            ],
+            "items": false
+          },
+          "count": {"type": "integer", "minimum": 1}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

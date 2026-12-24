@@ -185,11 +185,22 @@ int ocr_memory_sha256(const unsigned char *data,
 }
 
 static int valid_result_json(json_object *result) {
+    json_object *schema_version = NULL;
+    json_object *coordinate_space = NULL;
     json_object *text = NULL;
+    json_object *elements = NULL;
     json_object *colors = NULL;
     return result && json_object_is_type(result, json_type_object) &&
+           json_object_object_get_ex(result, "schema_version", &schema_version) &&
+           json_object_is_type(schema_version, json_type_int) &&
+           json_object_get_int(schema_version) == 2 &&
+           json_object_object_get_ex(result, "coordinate_space", &coordinate_space) &&
+           json_object_is_type(coordinate_space, json_type_string) &&
+           strcmp(json_object_get_string(coordinate_space), "normalized_1000") == 0 &&
            json_object_object_get_ex(result, "ocr_text", &text) &&
            json_object_is_type(text, json_type_string) &&
+           json_object_object_get_ex(result, "elements", &elements) &&
+           json_object_is_type(elements, json_type_array) &&
            json_object_object_get_ex(result, "colors", &colors) &&
            json_object_is_type(colors, json_type_array);
 }
