@@ -57,6 +57,7 @@ install(FILES
   recognition/ocr/client.h
   recognition/ocr/serialization.h
   recognition/mm/ocr_memory.h
+  recognition/decision/plan.h
   DESTINATION include/dwl-ctl/recognition
 )
 install(FILES
@@ -67,3 +68,20 @@ install(FILES
   recognition/vision/pixel_form.schema.json
   DESTINATION share/dwl-ctl/schemas/vision
 )
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  add_library(dwl_input STATIC input/uinput.c)
+  target_include_directories(dwl_input PUBLIC input)
+  target_compile_options(dwl_input PRIVATE -Wall -Wextra -Wpedantic)
+
+  add_executable(dwl-input input/main.c)
+  target_link_libraries(dwl-input PRIVATE dwl_input)
+  target_compile_options(dwl-input PRIVATE -Wall -Wextra -Wpedantic)
+
+  install(TARGETS dwl_input dwl-input
+    ARCHIVE DESTINATION lib
+    RUNTIME DESTINATION bin
+  )
+  install(FILES input/uinput.h DESTINATION include/dwl-ctl/input)
+  install(PROGRAMS capture/dwl-capture DESTINATION bin)
+endif()

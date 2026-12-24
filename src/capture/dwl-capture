@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+
+usage() {
+    printf 'Usage: %s [OUTPUT.png] [grim options...]\n' "${0##*/}"
+    printf 'Capture the current Wayland desktop with grim.\n'
+}
+
+if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
+    usage
+    exit 0
+fi
+
+if ! command -v grim >/dev/null 2>&1; then
+    printf 'dwl-capture: grim is required on PATH\n' >&2
+    exit 127
+fi
+
+if [ "$#" -eq 0 ]; then
+    set -- "capture-$(date +%Y%m%d-%H%M%S).png"
+fi
+
+exec grim "$@"
