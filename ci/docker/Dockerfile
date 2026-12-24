@@ -35,7 +35,7 @@ FROM ${UBUNTU_RUNTIME_IMAGE} AS ocr-client-build
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
         cmake \
-        g++ \
+        build-essential \
         libcurl4-openssl-dev \
         libjson-c-dev \
         libpng-dev \
