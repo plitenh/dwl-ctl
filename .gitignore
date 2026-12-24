@@ -14,6 +14,7 @@ baselines/*.jsonl
 baselines/*.json
 *.log
 *.png
+!ci/recognition/cases/*.png
 !baselines/.gitkeep
 .direnv/
 result

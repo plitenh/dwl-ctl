@@ -16,6 +16,22 @@ on:
         description: Runner label for real SGLang/Wayland jobs
         type: string
         default: ubuntu-latest
+      run_recognition_eval:
+        description: Run image-grounded OCR/MM and Qwen decision scoring
+        type: boolean
+        default: false
+      recognition_base_url:
+        description: OpenAI-compatible endpoint for OCR and Qwen decision models
+        type: string
+        default: http://127.0.0.1:30000/v1
+      recognition_ocr_model:
+        description: Vision/OCR model served by the endpoint
+        type: string
+        default: PaddleOCR-VL-1.6
+      recognition_decision_model:
+        description: Text decision model served by the endpoint
+        type: string
+        default: Qwen4-35B
 
 permissions:
   contents: read
@@ -35,6 +51,105 @@ jobs:
 
       - name: Nix format check
         run: nix fmt -- --check .
+
+  recognition-fixtures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: DeterminateSystems/nix-installer-action@v16
+
+      - uses: DeterminateSystems/magic-nix-cache-action@v8
+
+      - name: Build native recognition and decision tools
+        run: nix build .#dwl-ctl
+
+      - name: Check offline OCR normalization and MM cache replay
+        run: |
+          test -f result/share/dwl-ctl/schemas/ocr/result.schema.json
+          test -f result/share/dwl-ctl/schemas/decision/result.schema.json
+          test -f result/share/dwl-ctl/schemas/vision/pixel_form.schema.json
+          mkdir -p artifacts/recognition
+          ./result/bin/dwl-ctl --parse-sample \
+            --pid 4242 \
+            --memory-dir "$RUNNER_TEMP/ocr-memory" \
+            --output artifacts/recognition/sample.json \
+            >/dev/null 2>artifacts/recognition/cache-miss.log
+          ./result/bin/dwl-ctl --parse-sample \
+            --pid 5151 \
+            --memory-dir "$RUNNER_TEMP/ocr-memory" \
+            --output artifacts/recognition/sample-replay.json \
+            >/dev/null 2>artifacts/recognition/cache-hit.log
+          grep -q 'OCR cache hit' artifacts/recognition/cache-hit.log
+          python3 -c 'import json; a=json.load(open("artifacts/recognition/sample.json")); b=json.load(open("artifacts/recognition/sample-replay.json")); assert a["schema_version"] == 2 and a["pid"] == 4242 and b["pid"] == 5151 and a["elements"] == b["elements"] and len(a["elements"]) == 4'
+          ./result/bin/dwl-decide --help
+
+      - name: Check recognition case data and scoring tool
+        run: |
+          python -m py_compile ci/recognition/evaluate.py
+          python ci/recognition/evaluate.py --validate-only
+
+  recognition-eval:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_recognition_eval
+    runs-on: ${{ inputs.runner_label || 'ubuntu-latest' }}
+    timeout-minutes: 60
+    outputs:
+      score: ${{ steps.result.outputs.score }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: DeterminateSystems/nix-installer-action@v16
+
+      - uses: DeterminateSystems/magic-nix-cache-action@v8
+
+      - name: Build native recognition and decision tools
+        run: nix build .#dwl-ctl
+
+      - name: Run screenshot-grounded recognition evaluation
+        id: evaluate
+        env:
+          BASE_URL: ${{ inputs.recognition_base_url }}
+          OCR_MODEL: ${{ inputs.recognition_ocr_model }}
+          DECISION_MODEL: ${{ inputs.recognition_decision_model }}
+        run: |
+          python3 ci/recognition/evaluate.py \
+            --dwl-ctl ./result/bin/dwl-ctl \
+            --dwl-decide ./result/bin/dwl-decide \
+            --base-url "$BASE_URL" \
+            --ocr-model "$OCR_MODEL" \
+            --decision-model "$DECISION_MODEL" \
+            --minimum-score 0.85 \
+            --output-dir artifacts/recognition \
+            --report artifacts/recognition/report.json
+
+      - name: Publish recognition score output
+        id: result
+        if: always()
+        run: |
+          if [ -f artifacts/recognition/report.json ]; then
+            score="$(python3 -c 'import json; print(json.load(open("artifacts/recognition/report.json"))["score"])')"
+            echo "score=$score" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recognition-evaluation
+          path: artifacts/recognition
+          if-no-files-found: warn
+
+  recognition-signoff:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_recognition_eval && needs.recognition-eval.result == 'success'
+    needs: recognition-eval
+    runs-on: ubuntu-latest
+    environment: recognition-signoff
+    steps:
+      - name: Record approved recognition score
+        run: echo "Recognition score ${{ needs.recognition-eval.outputs.score }} passed the 0.85 threshold and received environment approval."
 
   sglang-flake-build:
     runs-on: ubuntu-latest

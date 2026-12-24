@@ -247,6 +247,26 @@ and a desktop demo image. The desktop demo includes a Wayland environment and
 optional Flatpak applications; it is a demo/smoke environment, not part of the
 native OCR executable.
 
+### Recognition evaluation and sign-off
+
+The checked-in screenshot cases in `ci/recognition/cases.json` cover OCR text,
+element boxes, serialized screen metadata, and decision outcomes. The
+Datawhale mini-SGLang diagram and logo cases include source page and image URLs
+in the manifest. The evaluator combines text accuracy (45%), box matching F1
+(35%), serialization checks (10%), and decision scoring (10%).
+
+Every pull request validates the fixture manifest and scorer and builds the
+native recognition tools. Model-backed scoring is a manual workflow dispatch:
+set `run_recognition_eval`, provide an OpenAI-compatible endpoint reachable
+from the runner, and choose the OCR and decision model names. The average score
+must meet 0.85; reports and per-case outputs are uploaded as artifacts. The
+`recognition-signoff` job then uses a GitHub environment, where repository
+administrators can configure required reviewers for human approval.
+
+The model-backed evaluation requires the selected runtime and models to be
+available to the runner. Hosted runners cannot reach a developer's localhost;
+use a self-hosted runner or an endpoint accessible from the chosen runner.
+
 ## Environments and support
 
 - **Nix:** the flake declares `x86_64-linux`, `aarch64-linux`,

@@ -4,6 +4,8 @@
 lit + pyinstaller +
 hydra，目前还不能确定的是几个benchmark，可能在27好左右，高强度地跑几次sglang的类似模型部署，但具体的，仍然需要看魔塔给出的模型总参和激活参数，以及amd卡的pcie或AXI性能
 
+截图识别验收以 cases 对照图像和序列化结果：评分覆盖 OCR 文本、区域框、PID/屏幕尺寸和 Qwen 决策；达到 0.85 后进入配置了 required reviewers 的 GitHub environment 做人工 sign-off。网络素材在 case manifest 中保留来源页面和图片链接。
+
 3. 关于视觉，恢复的像素处理代码放在 `recognition/vision/`，截图命令行封装放在 `capture/`，模拟键鼠放在 `input/`。OCR 读取预先捕获的图像，序列化识别文本、归一化区域框、颜色、调用方提供的 PID 和屏幕尺寸；MM 目前是本地 OCR 缓存和反馈记录，不复用旧 PID。Qwen4-35B 根据识别结果和目标生成待复核决策计划，不自动执行。PID 自动发现、ROI 固定、Wayland protocol 生命周期和完整视觉记忆仍待实现。
 
 4. 关于sglang部署，我并没有实际操作过，总之缓存命中和量化精度是核心
