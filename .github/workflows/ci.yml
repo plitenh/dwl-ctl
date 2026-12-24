@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [main, ci-docker-unified]
+    branches: [main, ci-docker-unified, flake]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
@@ -34,6 +34,25 @@ jobs:
 
       - name: Nix format check
         run: nix fmt -- --check .
+
+  sglang-flake-build:
+    needs: nix-static
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_RELEASE_LTO: off
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: DeterminateSystems/nix-installer-action@v16
+
+      - uses: DeterminateSystems/magic-nix-cache-action@v8
+
+      - name: Build SGLang from flake source
+        run: nix run .#sglang-local-build
 
   docker-static:
     needs: nix-static
