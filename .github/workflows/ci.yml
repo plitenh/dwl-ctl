@@ -3,6 +3,7 @@ name: ci
 on:
   push:
     branches: [main, ci-docker-unified, flake]
+    tags: ['v*']
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
@@ -52,6 +53,32 @@ jobs:
 
       - name: Build SGLang from flake source
         run: nix run .#sglang-local-build
+
+      - name: Export SGLang wheel and sdist
+        run: nix run .#sglang-release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sglang-dist
+          path: artifacts/sglang-dist
+          if-no-files-found: error
+
+  sglang-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: sglang-flake-build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sglang-dist
+          path: artifacts/sglang-dist
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" artifacts/sglang-dist/* --generate-notes
 
   docker-static:
     needs: nix-static
