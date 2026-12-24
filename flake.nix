@@ -21,6 +21,7 @@
         _: pkgs: {
           default = import ./nix/devshell.nix { inherit pkgs; };
           ci = import ./nix/devshell.nix { inherit pkgs; };
+          sglang = import ./nix/sglang-shell.nix { inherit pkgs; };
         }
       );
 
