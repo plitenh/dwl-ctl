@@ -84,8 +84,9 @@ jobs:
 
   sglang-ocr:
     needs: docker-static
-    if: github.event_name == 'workflow_dispatch' && inputs.run_real
-    runs-on: ${{ inputs.runner_label }}
+    if: github.event_name != 'workflow_dispatch' || inputs.run_real
+    runs-on: ${{ inputs.runner_label || vars.SGLANG_RUNNER_LABEL || 'ubuntu-latest' }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
