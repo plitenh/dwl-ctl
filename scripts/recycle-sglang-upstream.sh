@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DOCKER="${DOCKER:-docker}"
-SGLANG_SOURCE_IMAGE="${SGLANG_SOURCE_IMAGE:-dwl-ctl:sglang-source-upstream}"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+UPSTREAM_DIR="${SGLANG_UPSTREAM_DIR:-$ROOT/artifacts/sglang-upstream}"
+SGLANG_RECYCLE_BUILD_CACHE="${SGLANG_RECYCLE_BUILD_CACHE:-0}"
 
-"$DOCKER" image rm -f "$SGLANG_SOURCE_IMAGE" >/dev/null 2>&1 || true
+rm -rf "$UPSTREAM_DIR"
 
-if [[ "${SGLANG_RECYCLE_BUILD_CACHE:-0}" == "1" ]]; then
-	"$DOCKER" builder prune --force
+if [[ "$SGLANG_RECYCLE_BUILD_CACHE" == "1" ]] && command -v uv >/dev/null 2>&1; then
+	uv cache clean
 fi
 
-echo "[recycle] upstream SGLang image and selected build cache released"
+echo "[recycle] upstream SGLang source checkout removed: $UPSTREAM_DIR"
