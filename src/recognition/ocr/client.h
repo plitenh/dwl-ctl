@@ -33,4 +33,12 @@ int ocr_call_sglang(const char *base_url,
                     char *errbuf,
                     size_t errlen);
 
+int ocr_call_text_model(const char *base_url,
+                        const char *model,
+                        const char *system_prompt,
+                        const char *user_prompt,
+                        char **reply,
+                        char *errbuf,
+                        size_t errlen);
+
 #endif

@@ -1,13 +1,15 @@
 # dwl-ctl
 
 `dwl-ctl` is a native C command-line tool and a development workspace for image
-processing, OCR, local OCR memory, and SGLang experiments. The current workflow
-accepts an image file or URL, sends it to a separate OpenAI-compatible model
-server, and writes normalized OCR and color data as JSON.
+processing, OCR, local OCR memory, decision planning, and SGLang experiments.
+The recognition command accepts an image file or URL, sends it to a separate
+OpenAI-compatible model server, and writes normalized OCR and color data as
+JSON.
 
-The project is under active development. The command-line OCR and local memory
-paths are implemented; live Wayland capture, process-bound identity, and
-persistent screen-region tracking are not.
+The project is under active development. Capture, recognition, decision
+planning, and input are separate commands. PID discovery, persistent
+screen-region tracking, and an automatic capture-to-input loop are not
+implemented.
 
 ## Development areas
 
@@ -22,6 +24,12 @@ The current interface does not capture a Wayland surface, select a fixed ROI,
 or bind a region to a running process. The pixel-form contract describes
 screen-space coordinates, dimensions, and extracted regions.
 
+On Linux, `dwl-capture` invokes `grim` to save a screenshot, and `dwl-input`
+provides pointer movement, mouse buttons, and key presses through `/dev/uinput`.
+The input coordinate range defaults to 2560×1440. Capture and input are
+independent of recognition; the caller provides the screenshot and screen
+dimensions.
+
 ### OCR and model serving
 
 The `dwl-ctl` executable reads a local image or downloads one from a URL, then
@@ -32,7 +40,19 @@ response into this shape:
 {
   "model": "PaddleOCR-VL-1.6",
   "image_url": "./capture.png",
+  "schema_version": 2,
+  "coordinate_space": "normalized_1000",
+  "pid": null,
+  "screen_size": {"width": 2560, "height": 1440},
   "ocr_text": "Recognized text ...",
+  "elements": [
+    {
+      "text": "Continue",
+      "kind": "button",
+      "bbox_1000": [400, 560, 600, 620],
+      "confidence": 0.97
+    }
+  ],
   "colors": [
     {
       "name": "red",
@@ -52,6 +72,30 @@ used. The model server is not started by the `dwl-ctl` command.
 
 Color extraction is intentionally simple and will be refined as the output
 contract and evaluation mature.
+
+Recognition output also includes normalized element boxes, PID, and screen
+dimensions. Provide `--pid` when the caller knows the process; otherwise the
+serialized PID is `null`. The default coordinate plane is 2560×1440 and can be
+overridden with `--screen-width` and `--screen-height`.
+
+### Decision planning
+
+`dwl-decide` reads a schema-v2 recognition result and sends the goal plus
+recognized elements to an OpenAI-compatible text model. The default model is
+`Qwen4-35B`. It validates target references, maps recognized element centers
+to screen pixels, and writes a reviewable plan:
+
+```bash
+./result/bin/dwl-decide \
+  --input ./outputs/ocr_colors.json \
+  --goal "Open the visible settings button" \
+  --output ./outputs/decision.json
+```
+
+Plans always include `review_required: true`. `dwl-decide` only writes a plan;
+it does not execute keyboard or pointer events. Ambiguous requests produce a
+`needs_clarification` result. The decision output schema is
+[`src/recognition/decision/result.schema.json`](src/recognition/decision/result.schema.json).
 
 ### Serialized memory and feedback
 
@@ -109,6 +153,7 @@ Build and run the native client:
 ```bash
 nix build .#dwl-ctl
 ./result/bin/dwl-ctl --help
+./result/bin/dwl-decide --help
 nix run .#dwl-ctl -- --help
 ```
 
@@ -149,6 +194,17 @@ nix run .#dwl-ctl -- \
 Use `--image-url URL` instead of `--image-file PATH` to provide a remote image.
 The two options cannot be used together. Run `dwl-ctl --help` for the complete
 option list.
+
+On Linux, capture and input can be used as separate steps:
+
+```bash
+./result/bin/dwl-capture ./capture.png
+./result/bin/dwl-input click 640 360
+./result/bin/dwl-input key enter
+```
+
+`dwl-input` requires access to `/dev/uinput`. Its pointer coordinate range must
+match the screenshot dimensions; pass `WIDTH HEIGHT` to override 2560×1440.
 
 ### Memory and feedback options
 

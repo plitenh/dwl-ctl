@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "dwl-ctl decision plan",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "model",
+    "goal",
+    "pid",
+    "status",
+    "reason",
+    "screen_size",
+    "actions",
+    "review_required"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "model": {"type": "string"},
+    "goal": {"type": "string"},
+    "pid": {"type": ["integer", "null"], "minimum": 1},
+    "status": {
+      "enum": ["ready", "respond", "needs_clarification", "no_action"]
+    },
+    "reason": {"type": "string"},
+    "response": {"type": "string"},
+    "screen_size": {
+      "type": "object",
+      "required": ["width", "height"],
+      "properties": {
+        "width": {"type": "integer", "minimum": 1},
+        "height": {"type": "integer", "minimum": 1}
+      },
+      "additionalProperties": false
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["type", "element_index", "x", "y"],
+            "properties": {
+              "type": {"const": "click"},
+              "element_index": {"type": "integer", "minimum": 0},
+              "x": {"type": "integer", "minimum": 0},
+              "y": {"type": "integer", "minimum": 0}
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": ["type", "element_index", "x", "y", "text"],
+            "properties": {
+              "type": {"const": "type_text"},
+              "element_index": {"type": "integer", "minimum": 0},
+              "x": {"type": "integer", "minimum": 0},
+              "y": {"type": "integer", "minimum": 0},
+              "text": {"type": "string"}
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": ["type", "key"],
+            "properties": {
+              "type": {"const": "press_key"},
+              "key": {"type": "string"}
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": ["type"],
+            "properties": {
+              "type": {"const": "wait"}
+            },
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "review_required": {"const": true}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "ready"}}},
+      "then": {"properties": {"actions": {"minItems": 1}}},
+      "else": {"properties": {"actions": {"maxItems": 0}}}
+    },
+    {
+      "if": {"properties": {"status": {"const": "respond"}}},
+      "then": {"required": ["response"]},
+      "else": {"not": {"required": ["response"]}}
+    }
+  ],
+  "additionalProperties": false
+}

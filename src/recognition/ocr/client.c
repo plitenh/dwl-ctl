@@ -342,14 +342,34 @@ static json_object *make_request(const char *model,
 
     json_object_object_add(root, "model", json_object_new_string(model));
     json_object_object_add(root, "temperature", json_object_new_int(0));
-    json_object_object_add(root, "max_tokens", json_object_new_int(2048));
+    json_object_object_add(root, "max_tokens", json_object_new_int(8192));
 
     json_object_object_add(system_message, "role", json_object_new_string("system"));
-    json_object_object_add(system_message, "content", json_object_new_string("Return JSON only."));
+    json_object_object_add(
+        system_message, "content",
+        json_object_new_string(
+            "You are an OCR and visual UI recognition engine. Read all visible text "
+            "and identify visible interface elements that can be targeted. Return "
+            "one valid JSON object only, without Markdown. Use exactly this shape: "
+            "{\"ocr_text\":\"all recognized text in reading order\","
+            "\"elements\":[{\"text\":\"visible label\","
+            "\"kind\":\"text|button|input|link|icon|other\","
+            "\"bbox_1000\":[x1,y1,x2,y2],\"confidence\":0.0}],"
+            "\"colors\":[]}. Coordinates are integers normalized to 0..1000 "
+            "relative to the full image, with origin at the top-left and exclusive "
+            "right/bottom edges. Include a separate element for each distinct "
+            "readable or actionable region. Every element must have a non-empty "
+            "positive-size bbox_1000. confidence is optional and must be 0..1. "
+            "Do not infer process IDs, hidden state, or off-screen content. "
+            "If nothing is readable, return empty ocr_text and elements."));
     json_object_array_add(messages, system_message);
 
     json_object_object_add(text_item, "type", json_object_new_string("text"));
-    json_object_object_add(text_item, "text", json_object_new_string("OCR:"));
+    json_object_object_add(
+        text_item, "text",
+        json_object_new_string(
+            "Transcribe visible text and localize visible text or UI elements. "
+            "Return the required structured JSON."));
     json_object_array_add(content, text_item);
 
     json_object_object_add(image_url, "url", json_object_new_string(data_url));
@@ -531,6 +551,117 @@ int ocr_call_sglang(const char *base_url,
     curl_easy_cleanup(curl);
     curl_slist_free_all(headers);
     json_object_put(payload);
+    free(url);
+    return result;
+}
+
+int ocr_call_text_model(const char *base_url,
+                        const char *model,
+                        const char *system_prompt,
+                        const char *user_prompt,
+                        char **reply,
+                        char *errbuf,
+                        size_t errlen) {
+    if (!base_url || !base_url[0] || !model || !model[0] ||
+        !system_prompt || !user_prompt || !reply) {
+        set_err(errbuf, errlen,
+                "base URL, model, prompts, and reply output are required");
+        return -1;
+    }
+    *reply = NULL;
+
+    json_object *root = json_object_new_object();
+    json_object *messages = json_object_new_array();
+    json_object *system_message = json_object_new_object();
+    json_object *user_message = json_object_new_object();
+    if (!root || !messages || !system_message || !user_message) {
+        if (root) json_object_put(root);
+        if (messages) json_object_put(messages);
+        if (system_message) json_object_put(system_message);
+        if (user_message) json_object_put(user_message);
+        set_err(errbuf, errlen, "out of memory building text model request");
+        return -1;
+    }
+    json_object_object_add(root, "model", json_object_new_string(model));
+    json_object_object_add(root, "temperature", json_object_new_int(0));
+    json_object_object_add(root, "max_tokens", json_object_new_int(4096));
+    json_object_object_add(system_message, "role", json_object_new_string("system"));
+    json_object_object_add(system_message, "content",
+                           json_object_new_string(system_prompt));
+    json_object_object_add(user_message, "role", json_object_new_string("user"));
+    json_object_object_add(user_message, "content",
+                           json_object_new_string(user_prompt));
+    json_object_array_add(messages, system_message);
+    json_object_array_add(messages, user_message);
+    json_object_object_add(root, "messages", messages);
+
+    const char *payload_text =
+        json_object_to_json_string_ext(root, JSON_C_TO_STRING_PLAIN);
+    char *url = make_completion_url(base_url);
+    if (!payload_text || !url) {
+        json_object_put(root);
+        free(url);
+        set_err(errbuf, errlen, "could not serialize text model request");
+        return -1;
+    }
+
+    struct curl_slist *headers = NULL;
+    headers = curl_slist_append(headers, "Content-Type: application/json");
+    CURL *curl = curl_easy_init();
+    if (!headers || !curl) {
+        if (headers) curl_slist_free_all(headers);
+        if (curl) curl_easy_cleanup(curl);
+        json_object_put(root);
+        free(url);
+        set_err(errbuf, errlen, "could not initialize text model HTTP request");
+        return -1;
+    }
+
+    CurlBuffer response = {.limit = OCR_MAX_RESPONSE_BYTES};
+    char curl_error[CURL_ERROR_SIZE] = {0};
+    curl_easy_setopt(curl, CURLOPT_URL, url);
+    curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+    curl_easy_setopt(curl, CURLOPT_POST, 1L);
+    curl_easy_setopt(curl, CURLOPT_POSTFIELDS, payload_text);
+    curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE_LARGE,
+                     (curl_off_t)strlen(payload_text));
+    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+    curl_easy_setopt(curl, CURLOPT_MAXREDIRS, 4L);
+    curl_easy_setopt(curl, CURLOPT_FAILONERROR, 1L);
+    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 30L);
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 600L);
+    curl_easy_setopt(curl, CURLOPT_USERAGENT, "dwl-ctl/1.0");
+    curl_easy_setopt(curl, CURLOPT_ERRORBUFFER, curl_error);
+    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, ocr_curl_write_callback);
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA, &response);
+
+    CURLcode code = curl_easy_perform(curl);
+    long status = 0;
+    curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status);
+    int result = 0;
+    if (code != CURLE_OK) {
+        char message[768];
+        if (status >= 400 && response.data) {
+            snprintf(message, sizeof(message), "model HTTP %ld: %.500s", status,
+                     (const char *)response.data);
+        } else {
+            snprintf(message, sizeof(message), "model request failed: %s",
+                     curl_error[0] ? curl_error : curl_easy_strerror(code));
+        }
+        set_err(errbuf, errlen, message);
+        result = -1;
+    } else if (response.len == 0) {
+        set_err(errbuf, errlen, "model returned an empty response");
+        result = -1;
+    } else {
+        result = extract_reply(response.data, response.len, reply,
+                               errbuf, errlen);
+    }
+
+    free(response.data);
+    curl_easy_cleanup(curl);
+    curl_slist_free_all(headers);
+    json_object_put(root);
     free(url);
     return result;
 }
