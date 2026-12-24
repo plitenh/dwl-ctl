@@ -40,7 +40,7 @@ stdenv.mkDerivation {
   '';
 
   meta = {
-    description = "Native C capture, input, vision, OCR, and memory tools for dwl-ctl";
+    description = "Native C capture, input, vision, OCR, memory, and decision tools for dwl-ctl";
     mainProgram = "dwl-ctl";
     platforms = lib.platforms.unix;
   };

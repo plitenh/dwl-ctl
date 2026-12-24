@@ -37,15 +37,28 @@ target_include_directories(dwl_recognition_memory PUBLIC recognition/mm)
 target_link_libraries(dwl_recognition_memory PUBLIC OpenSSL::Crypto PkgConfig::JSONC PkgConfig::SQLITE)
 target_compile_options(dwl_recognition_memory PRIVATE -Wall -Wextra -Wpedantic)
 
+add_library(dwl_recognition_decision STATIC
+  recognition/decision/plan.c
+)
+target_include_directories(dwl_recognition_decision PUBLIC recognition/decision)
+target_link_libraries(dwl_recognition_decision PUBLIC PkgConfig::JSONC)
+target_compile_options(dwl_recognition_decision PRIVATE -Wall -Wextra -Wpedantic)
+
 add_executable(dwl-ctl recognition/ocr/main.c)
 target_link_libraries(dwl-ctl PRIVATE dwl_recognition_ocr dwl_recognition_memory)
 target_compile_options(dwl-ctl PRIVATE -Wall -Wextra -Wpedantic)
+
+add_executable(dwl-decide recognition/decision/main.c)
+target_link_libraries(dwl-decide PRIVATE dwl_recognition_ocr dwl_recognition_decision)
+target_compile_options(dwl-decide PRIVATE -Wall -Wextra -Wpedantic)
 
 install(TARGETS
   dwl_recognition_vision
   dwl_recognition_ocr
   dwl_recognition_memory
+  dwl_recognition_decision
   dwl-ctl
+  dwl-decide
   ARCHIVE DESTINATION lib
   RUNTIME DESTINATION bin
 )
@@ -63,6 +76,10 @@ install(FILES
 install(FILES
   recognition/ocr/result.schema.json
   DESTINATION share/dwl-ctl/schemas/ocr
+)
+install(FILES
+  recognition/decision/result.schema.json
+  DESTINATION share/dwl-ctl/schemas/decision
 )
 install(FILES
   recognition/vision/pixel_form.schema.json
