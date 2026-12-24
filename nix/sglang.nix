@@ -44,6 +44,10 @@ let
     export UV_LINK_MODE="''${UV_LINK_MODE:-copy}"
   '';
 
+  exportRustRuntime = ''
+    export LD_LIBRARY_PATH="${lib.makeLibraryPath [ pkgs.gcc.cc.lib ]}:''${LD_LIBRARY_PATH:-}"
+  '';
+
   mkApp =
     name: description: text:
     let
@@ -52,6 +56,7 @@ let
         export PATH="${lib.makeBinPath nativeBuildInputs}:''${PATH}"
         ${rootLocator}
         ${exportUvSettings}
+        ${exportRustRuntime}
         ${text}
       '';
     in

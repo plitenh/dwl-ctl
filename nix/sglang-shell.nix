@@ -1,6 +1,8 @@
 { pkgs }:
 
 pkgs.mkShellNoCC {
+  LD_LIBRARY_PATH = "${pkgs.gcc.cc.lib}/lib";
+
   packages = [
     pkgs.binutils
     pkgs.cargo
