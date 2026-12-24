@@ -31,7 +31,7 @@ let
         test -f "$root/scripts/recycle-sglang-upstream.sh"
         test ! -e "$root/docker"
         test ! -e "$root/docs"
-        test ! -e "$root/README.md"
+        test -s "$root/README.md"
         test ! -e "$root/.github/workflows/pr.yml"
         touch "$out"
       '';
