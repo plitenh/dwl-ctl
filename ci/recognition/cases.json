@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "container-stack",
+      "image": "cases/container-stack.png",
+      "goal": "Summarize the visible container stack. Do not click anything.",
+      "expected_text": "容器技术的前夕\ngoogle borg系统\n虚拟机时代的思路\ndocker/k8s\ncncf\nlinux cgroup/namespace",
+      "expected_elements": [
+        {"text": "容器技术的前夕", "bbox_1000": [0, 5, 257, 90]},
+        {"text": "google borg系统", "bbox_1000": [490, 0, 932, 88]},
+        {"text": "虚拟机时代的思路", "bbox_1000": [0, 141, 222, 177]},
+        {"text": "docker/k8s", "bbox_1000": [455, 203, 789, 275]},
+        {"text": "cncf", "bbox_1000": [459, 397, 545, 473]},
+        {"text": "linux cgroup/namespace", "bbox_1000": [272, 625, 897, 700]}
+      ],
+      "expected_decision_status": "respond",
+      "expected_response_contains": ["cncf"],
+      "expected_action_types": []
+    },
+    {
+      "id": "cloud-background",
+      "image": "cases/cloud-background.png",
+      "goal": "Open the settings menu.",
+      "expected_text": "",
+      "expected_elements": [],
+      "expected_decision_status": "needs_clarification",
+      "expected_response_contains": [],
+      "expected_action_types": []
+    },
+    {
+      "id": "dw-mini-sglang-architecture",
+      "image": "cases/dw-mini-sglang-architecture.png",
+      "source_page": "https://datawhalechina.github.io/zero-to-sglang/ch/hackathon/",
+      "source_image": "https://raw.githubusercontent.com/datawhalechina/zero-to-sglang/main/course-material/ch/part2/images/1-1-mini_sglang%E7%9A%84%E6%80%BB%E4%BD%93%E6%9E%B6%E6%9E%84.png",
+      "goal": "Summarize the mini-SGLang architecture. Do not click anything.",
+      "expected_text": "接口层\nInterface\nCLI\nHTTP\nStreaming\n编排层\nOrchestration\nScheduler\nRequest Manager\nBatch Builder\n执行层\nExecution\nEngine\nAttention\nSampler\n状态与内存层\nState & Memory\nRequest State\nKV Cache\nPage Manager",
+      "expected_elements": [
+        {"text": "接口层", "bbox_1000": [286, 145, 359, 195]},
+        {"text": "Interface", "bbox_1000": [286, 202, 357, 233]},
+        {"text": "CLI", "bbox_1000": [530, 173, 557, 204]},
+        {"text": "HTTP", "bbox_1000": [644, 173, 681, 204]},
+        {"text": "Streaming", "bbox_1000": [766, 173, 836, 204]},
+        {"text": "编排层", "bbox_1000": [285, 365, 360, 413]},
+        {"text": "Orchestration", "bbox_1000": [286, 418, 380, 450]},
+        {"text": "Scheduler", "bbox_1000": [513, 373, 607, 423]},
+        {"text": "Request Manager", "bbox_1000": [630, 373, 724, 425]},
+        {"text": "Batch Builder", "bbox_1000": [770, 373, 869, 425]},
+        {"text": "执行层", "bbox_1000": [285, 578, 360, 629]},
+        {"text": "Execution", "bbox_1000": [286, 632, 365, 662]},
+        {"text": "Engine", "bbox_1000": [525, 604, 580, 642]},
+        {"text": "Attention", "bbox_1000": [652, 604, 718, 642]},
+        {"text": "Sampler", "bbox_1000": [783, 604, 832, 642]},
+        {"text": "状态与内存层", "bbox_1000": [285, 790, 432, 837]},
+        {"text": "State & Memory", "bbox_1000": [286, 843, 382, 874]},
+        {"text": "Request State", "bbox_1000": [519, 807, 604, 859]},
+        {"text": "KV Cache", "bbox_1000": [651, 809, 708, 851]},
+        {"text": "Page Manager", "bbox_1000": [779, 807, 874, 859]}
+      ],
+      "expected_decision_status": "respond",
+      "expected_response_contains": ["KV Cache"],
+      "expected_action_types": []
+    },
+    {
+      "id": "dw-datawhale-logo",
+      "image": "cases/dw-datawhale-logo.png",
+      "source_page": "https://datawhalechina.github.io/zero-to-sglang/ch/hackathon/",
+      "source_image": "https://datawhalechina.github.io/zero-to-sglang/hackathon/logos/Datawhale/datawhale-light.png",
+      "goal": "Read the organization name shown in the logo. Do not click anything.",
+      "expected_text": "Datawhale",
+      "expected_elements": [
+        {"text": "Datawhale", "bbox_1000": [220, 150, 998, 870]}
+      ],
+      "expected_decision_status": "respond",
+      "expected_response_contains": ["Datawhale"],
+      "expected_action_types": []
+    }
+  ]
+}
