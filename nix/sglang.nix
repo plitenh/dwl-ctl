@@ -80,6 +80,18 @@ in
         "$VENV/bin/python" -c 'import pathlib, sglang; print("sglang", sglang.__version__); print("path", pathlib.Path(sglang.__file__).resolve())'
       '';
 
+  sglang-release = mkApp "dwl-ctl-sglang-release" "Build SGLang wheel and sdist artifacts" ''
+    VENV="''${SGLANG_VENV:-$ROOT/.venv-sglang}"
+    test -x "$VENV/bin/python" || {
+      echo "[sglang] missing $VENV; run: nix run .#sglang-local-build" >&2
+      exit 1
+    }
+    OUT="''${SGLANG_RELEASE_OUT:-$ROOT/artifacts/sglang-dist}"
+    mkdir -p "$OUT"
+    uv build --sdist --wheel --out-dir "$OUT" "$ROOT/third_party/sglang/python"
+    ls -lh "$OUT"
+  '';
+
   sglang-upstream-build =
     mkApp "dwl-ctl-sglang-upstream-build" "Clone and build SGLang from the upstream git repository"
       ''
