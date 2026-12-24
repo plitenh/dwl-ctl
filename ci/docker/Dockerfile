@@ -31,6 +31,24 @@ RUN set -eu; \
       *) echo "Unsupported GPU_BACKEND=${GPU_BACKEND}" >&2; exit 1;; \
     esac
 
+FROM ${UBUNTU_RUNTIME_IMAGE} AS ocr-client-build
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        cmake \
+        build-essential \
+        libcurl4-openssl-dev \
+        libjson-c-dev \
+        libpng-dev \
+        libsqlite3-dev \
+        libssl-dev \
+        pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /workspace
+COPY src /workspace/src
+RUN cmake -S /workspace/src -B /workspace/build -DCMAKE_BUILD_TYPE=Release \
+    && cmake --build /workspace/build --parallel \
+    && cmake --install /workspace/build
+
 FROM ${UBUNTU_RUNTIME_IMAGE} AS ci-runtime
 ARG DEMO
 ENV DEBIAN_FRONTEND=noninteractive \
@@ -103,6 +121,13 @@ CMD ["sleep", "infinity"]
 
 FROM ${SGLANG_IMAGE} AS sglang-runtime
 ENV PYTHONUNBUFFERED=1
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libcurl4 \
+        libjson-c5 \
+        libsqlite3-0 \
+        libssl3 \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=ocr-client-build /usr/local/bin/dwl-ctl /usr/local/bin/dwl-ctl
 RUN if command -v uv >/dev/null 2>&1; then \
         uv pip install --python "$(command -v python3)" --no-cache modelscope; \
     else \

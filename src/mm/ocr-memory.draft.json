@@ -1,0 +1,45 @@
+{
+  "status": "partial",
+  "implemented": false,
+  "implemented_scope": [
+    "local OCR L2 cache keyed by image SHA-256 and model",
+    "explicit feedback ledger and review-only label candidates"
+  ],
+  "kind": "ocr_memory_draft",
+  "basis": "pixel_form.deepen.draft.json",
+  "record_shape": {
+    "process_identity": {
+      "pid": null,
+      "start_time_ticks": null,
+      "boot_id": null,
+      "namespace_id": null
+    },
+    "wayland_observation": {
+      "display": null,
+      "surface_identity": null,
+      "frame_generation": null
+    },
+    "roi": {
+      "x": null,
+      "y": null,
+      "w": null,
+      "h": null,
+      "coordinate_space": "screen_px"
+    },
+    "ocr": {
+      "text": null,
+      "language": null,
+      "confidence": null,
+      "model": null
+    },
+    "pixel_form_ref": null
+  },
+  "unresolved": [
+    "PID reuse and process exit detection",
+    "ROI ownership and stable identity across window movement",
+    "Wayland surface/frame identity and capture protocol",
+    "promotion of review-only label candidates into an approved taxonomy",
+    "retention and expiry policy for persistent OCR results",
+    "mapping OCR words and pixel regions to a stable observation identity"
+  ]
+}

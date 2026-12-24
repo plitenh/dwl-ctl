@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "kind": "pixel_form",
+  "transfer": "serialize_form_not_image",
+  "baseline": "#000000",
+  "encoding": "delta_vs_empty_board",
+  "units": "px",
+  "origin": "top-left",
+  "serialize_depth": {
+    "level": 0,
+    "max_level": 3,
+    "history": []
+  },
+  "size": {"w": 0, "h": 0},
+  "regions": [
+    {
+      "id": 0,
+      "center": {"x": 0, "y": 0, "cx": 0, "cy": 0},
+      "color": {"r": 0, "g": 0, "b": 0, "hex": "#000000"},
+      "bbox": {"x": 0, "y": 0, "w": 0, "h": 0},
+      "area": 0,
+      "shape": {
+        "class": "unknown|bar|block|panel|speckle|strip",
+        "aspect": 0,
+        "fill_ratio": 0,
+        "size": {"w": 0, "h": 0, "area": 0, "area_ratio": 0},
+        "position": {"x": 0, "y": 0, "cx": 0, "cy": 0, "quadrant": "tl|tr|bl|br|center"},
+        "description": ""
+      },
+      "text": {
+        "chars": null,
+        "lines": [],
+        "font": {"family_guess": null, "size_px_est": null, "bold_guess": null},
+        "tool": null,
+        "confidence": null
+      }
+    }
+  ],
+  "note": "Deepen stepwise: L0 geometry/color → L1 shape/size/pos → L2 text → L3 font. Transfer form, not PNG."
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "dwl-ctl OCR/color response",
+  "type": "object",
+  "required": ["model", "image_url", "ocr_text", "colors"],
+  "properties": {
+    "model": {"type": "string"},
+    "image_url": {"type": "string"},
+    "ocr_text": {"type": "string"},
+    "colors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "hex", "rgb", "count"],
+        "properties": {
+          "name": {"type": "string"},
+          "hex": {"type": "string"},
+          "rgb": {
+            "type": "array",
+            "prefixItems": [
+              {"type": "integer", "minimum": 0, "maximum": 255},
+              {"type": "integer", "minimum": 0, "maximum": 255},
+              {"type": "integer", "minimum": 0, "maximum": 255}
+            ],
+            "items": false
+          },
+          "count": {"type": "integer", "minimum": 1}
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}
