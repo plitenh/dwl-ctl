@@ -146,7 +146,7 @@ jobs:
         run: bash -n benchmarks/scripts/run_bench.sh
 
   recognition-eval:
-    if: github.event_name == 'workflow_dispatch' && inputs.run_recognition_eval
+    if: always() && (github.event_name != 'workflow_dispatch' || inputs.run_recognition_eval)
     runs-on: ${{ inputs.runner_label || 'ubuntu-latest' }}
     timeout-minutes: 60
     outputs:
@@ -323,7 +323,7 @@ jobs:
 
   wayland-desktop:
     needs: docker-static
-    if: github.event_name == 'workflow_dispatch' && inputs.run_real
+    if: always() && (github.event_name != 'workflow_dispatch' || inputs.run_real)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
