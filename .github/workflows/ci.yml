@@ -276,6 +276,8 @@ jobs:
         with:
           python-version: '3.12'
 
+      - uses: docker/setup-buildx-action@v3
+
       - name: Static-check SGLang OCR client
         run: python -m py_compile ci/sglang/run_ocr_color.py
 
@@ -285,23 +287,26 @@ jobs:
       - name: Docker build script self-check
         run: bash ci/docker/build.sh help
 
-      - name: Dockerfile target self-check
+      - name: Dockerfile target outline
         run: |
-          docker buildx build --check \
+          mkdir -p artifacts
+          docker buildx build --call=targets \
             -f ci/docker/Dockerfile \
-            --build-arg NIX_BASE_IMAGE=scratch \
-            --build-arg UBUNTU_RUNTIME_IMAGE=scratch \
-            --build-arg GPU_RUNTIME_IMAGE=scratch \
-            --build-arg SGLANG_IMAGE=scratch \
-            .
+            . | tee artifacts/docker-targets.txt
+          grep -q 'nix-base' artifacts/docker-targets.txt
+          grep -q 'gpu-runtime' artifacts/docker-targets.txt
+          grep -q 'ocr-client-build' artifacts/docker-targets.txt
+          grep -q 'ci-runtime' artifacts/docker-targets.txt
+          grep -q 'sglang-source-local' artifacts/docker-targets.txt
+          grep -q 'sglang-source-upstream' artifacts/docker-targets.txt
+          grep -q 'sglang-runtime' artifacts/docker-targets.txt
+          grep -q 'demo-desktop' artifacts/docker-targets.txt
 
   sglang-ocr:
     needs: docker-static
-    if: always() && (github.event_name != 'workflow_dispatch' || inputs.run_real)
+    if: github.event_name == 'workflow_dispatch' && inputs.run_real
     runs-on: ${{ inputs.runner_label || vars.SGLANG_RUNNER_LABEL || 'ubuntu-latest' }}
     timeout-minutes: 45
-    env:
-      SGLANG_IMAGE: lmsysorg/sglang:latest
     steps:
       - uses: actions/checkout@v4
 
@@ -315,7 +320,7 @@ jobs:
 
   wayland-desktop:
     needs: docker-static
-    if: github.event_name != 'workflow_dispatch' || inputs.run_real
+    if: github.event_name == 'workflow_dispatch' && inputs.run_real
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

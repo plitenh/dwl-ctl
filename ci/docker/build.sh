@@ -13,12 +13,14 @@ SGLANG_PORT="${SGLANG_PORT:-30000}"
 AGENT_PORT="${AGENT_PORT:-8080}"
 CI_IMAGE="${CI_IMAGE:-dwl-ctl:ci-runtime}"
 DEMO_IMAGE="${DEMO_IMAGE:-dwl-ctl:demo-desktop}"
-SGLANG_IMAGE="${SGLANG_IMAGE:-docker.m.daocloud.io/lmsysorg/sglang:latest}"
+SGLANG_IMAGE="${SGLANG_IMAGE:-docker.m.daocloud.io/lmsysorg/sglang:v0.5.20}"
 SGLANG_RUNTIME_IMAGE="${SGLANG_RUNTIME_IMAGE:-dwl-ctl:sglang-runtime}"
 SGLANG_SOURCE_LOCAL_IMAGE="${SGLANG_SOURCE_LOCAL_IMAGE:-dwl-ctl:sglang-source-local}"
 SGLANG_SOURCE_UPSTREAM_IMAGE="${SGLANG_SOURCE_UPSTREAM_IMAGE:-dwl-ctl:sglang-source-upstream}"
 SGLANG_REPO="${SGLANG_REPO:-https://github.com/plitenh/sglang.git}"
 SGLANG_REF="${SGLANG_REF:-main}"
+FLATPAK_STEAM_REF="${FLATPAK_STEAM_REF:-app/com.valvesoftware.Steam/x86_64/stable}"
+FLATPAK_FEISHU_REF="${FLATPAK_FEISHU_REF:-}"
 
 case "${GPU_BACKEND}" in
 cuda)
@@ -44,6 +46,8 @@ common_build_args=(
 	--build-arg "SGLANG_IMAGE=$SGLANG_IMAGE"
 	--build-arg "SGLANG_REPO=$SGLANG_REPO"
 	--build-arg "SGLANG_REF=$SGLANG_REF"
+	--build-arg "FLATPAK_STEAM_REF=$FLATPAK_STEAM_REF"
+	--build-arg "FLATPAK_FEISHU_REF=$FLATPAK_FEISHU_REF"
 )
 
 build_ci() {
@@ -73,6 +77,11 @@ build_sglang() {
 }
 
 build_sglang_local() {
+	if [[ ! -e "$ROOT/benchmarks/cases/sglang/.git" ]]; then
+		echo "[build] sglang-source-local requires an initialized local submodule and a build context that contains its gitdir" >&2
+		echo "[build] CI must use sglang-source-upstream instead" >&2
+		exit 1
+	fi
 	"$DOCKER" build \
 		--file "$ROOT/ci/docker/Dockerfile" \
 		--build-arg "GPU_BACKEND=$GPU_BACKEND" \
@@ -156,6 +165,8 @@ Environment:
   SGLANG_IMAGE           prebuilt SGLang base image
   SGLANG_REPO            upstream SGLang git URL
   SGLANG_REF             upstream SGLang branch/tag
+  FLATPAK_STEAM_REF      pinned Flathub Steam ref (empty to skip)
+  FLATPAK_FEISHU_REF     pinned Flathub Feishu ref (empty to skip)
   SGLANG_PORT            host port for container 30000 (default: 30000)
   AGENT_PORT             host port for container 8080 (default: 8080)
 EOF
