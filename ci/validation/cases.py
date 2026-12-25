@@ -70,6 +70,7 @@ def _flatten_manifest_args(manifest: dict) -> list[str]:
     values: list[str] = []
     for entry in manifest.get("entries", []):
         values.extend(entry.get("server_args", []))
+        values.extend(entry.get("server_override_args", []))
         values.extend(entry.get("args", []))
     return values
 
@@ -90,13 +91,27 @@ def case_manifest_deterministic(seed: int, root: pathlib.Path) -> dict[str, Any]
 
 def case_layer1_baseline_args(seed: int, root: pathlib.Path) -> dict[str, Any]:
     manifest = _load_manifest()
-    required = {"--attention-backend", "--disable-cuda-graph", "--mem-fraction-static", "--tp-size"}
+    required = {
+        "--attention-backend",
+        "--disable-cuda-graph",
+        "--mem-fraction-static",
+        "--tp-size",
+        "--schedule-policy",
+        "--chunked-prefill-size",
+        "--max-running-requests",
+    }
     all_args = " ".join(_flatten_manifest_args(manifest))
     missing = sorted(flag for flag in required if flag not in all_args)
     if missing:
         raise AssertionError(f"manifest is missing baseline flags: {missing}")
     if "--quantization" not in all_args or "gptq" not in all_args:
         raise AssertionError("manifest must serve gptq by default")
+    if "--schedule-policy fcfs" not in all_args:
+        raise AssertionError("general baseline must use --schedule-policy fcfs")
+    if "--chunked-prefill-size 2048" not in all_args:
+        raise AssertionError("general baseline must lock --chunked-prefill-size 2048")
+    if "--max-running-requests 4" not in all_args:
+        raise AssertionError("general baseline must lock --max-running-requests 4")
     return {"required_flags": sorted(required)}
 
 

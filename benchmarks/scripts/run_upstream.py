@@ -115,7 +115,7 @@ def validate_manifest(manifest: dict, source: str = "<manifest>") -> list[str]:
             error(f"{prefix}.module must be a non-empty string")
         if "start_server" in entry and not isinstance(entry.get("start_server"), bool):
             error(f"{prefix}.start_server must be a boolean")
-        for key in ("args", "server_args"):
+        for key in ("args", "server_args", "server_override_args"):
             if key in entry and (
                 not isinstance(entry.get(key), list)
                 or any(not isinstance(arg, str) for arg in entry[key])
@@ -127,11 +127,16 @@ def validate_manifest(manifest: dict, source: str = "<manifest>") -> list[str]:
     return errors
 
 
-def server_command(manifest: dict, python: str) -> list[str]:
+def server_command(
+    manifest: dict, python: str, entry: dict | None = None
+) -> list[str]:
     server = manifest["server"]
     model = os.environ.get("SGLANG_MODEL_PATH")
     if not model:
         raise RuntimeError("set SGLANG_MODEL_PATH before starting the server")
+    server_args = list(server.get("args", []))
+    if entry:
+        server_args.extend(entry.get("server_override_args", []))
     command = [
         python,
         "-m",
@@ -142,7 +147,7 @@ def server_command(manifest: dict, python: str) -> list[str]:
         server["host"],
         "--port",
         str(server["port"]),
-        *server.get("args", []),
+        *server_args,
     ]
     return command
 
@@ -203,7 +208,7 @@ def run_entry(
     print(f"[benchmark] {entry['id']}: {' '.join(command)}")
 
     if start_server and entry.get("start_server"):
-        server = server_command(manifest, python)
+        server = server_command(manifest, python, entry)
         stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         log_path = output_dir / f"{entry['id']}.{stamp}.server.log"
         log_path.parent.mkdir(parents=True, exist_ok=True)
