@@ -29,7 +29,7 @@ let
         test -f "$root/ci/wayland/wayland_flatpak_steam.sh"
         test -f "$root/nix/sglang.nix"
         test -f "$root/scripts/recycle-sglang-upstream.sh"
-        test -f "$root/benchmarks/scripts/run_all.sh"
+        test -f "$root/benchmarks/scripts/run_bench.sh"
         test -f "$root/benchmarks/cases/gptq_smoke.json"
         test -f "$root/benchmarks/cases/gptq_speed_decode_c4.json"
         test -f "$root/benchmarks/cases/gptq_shared_prefix_uniform.json"
