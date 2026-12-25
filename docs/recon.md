@@ -47,7 +47,7 @@ Observed on recon host:
 
 ## Platform detection
 
-File: `third_party/sglang/python/sglang/srt/utils/device.py`
+File: `benchmarks/cases/sglang/python/sglang/srt/utils/device.py`
 
 Current explicit AMD probes:
 
@@ -61,7 +61,7 @@ gfx115-tuned kernel paths and will use generic HIP/Triton paths.
 
 ## GPTQ Int4 path
 
-File: `third_party/sglang/python/sglang/srt/layers/quantization/gptq/gptq.py`
+File: `benchmarks/cases/sglang/python/sglang/srt/layers/quantization/gptq/gptq.py`
 
 - On HIP, `GPTQConfig.get_linear_scheme()` returns `GPTQTritonLinearScheme`.
 - Kernel file: `.../hardware_backend/gpu/quantization/gptq_triton_kernels.py`.
@@ -86,7 +86,7 @@ This is the first expected performance gap to measure.
 
 ## AOT sgl-kernel
 
-File: `third_party/sglang/python/sglang/kernels/aot/setup_rocm.py`
+File: `benchmarks/cases/sglang/python/sglang/kernels/aot/setup_rocm.py`
 
 Current arch allowlist is `["gfx942", "gfx950", "gfx1250"]`; it rejects other
 targets. `docker/patches/sgl-kernel-gfx1151.sh` shows the required patch pattern

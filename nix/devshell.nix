@@ -26,6 +26,6 @@ pkgs.mkShellNoCC {
 
   shellHook = ''
     echo "[dwl-ctl] devshell ready"
-    echo "submodule: third_party/sglang"
+    echo "submodule: benchmarks/cases/sglang"
   '';
 }

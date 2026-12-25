@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "server": {
+    "module": "sglang.launch_server",
+    "host": "0.0.0.0",
+    "port": 30000,
+    "ready_timeout_sec": 1800,
+    "args": [
+      "--quantization", "gptq",
+      "--attention-backend", "triton",
+      "--disable-cuda-graph",
+      "--mem-fraction-static", "0.85",
+      "--tp-size", "1"
+    ]
+  },
+  "entries": [
+    {
+      "id": "model-batch-dummy-smoke",
+      "description": "Offline static batch smoke with dummy weights.",
+      "module": "sglang.benchmark.model_batch",
+      "server_args": [
+        "--model-path", "${SGLANG_MODEL_PATH}",
+        "--load-format", "dummy",
+        "--quantization", "gptq",
+        "--attention-backend", "triton",
+        "--disable-cuda-graph",
+        "--mem-fraction-static", "0.85",
+        "--tp-size", "1"
+      ],
+      "args": [
+        "--batch-size", "1",
+        "--input-len", "32",
+        "--output-len", "16",
+        "--run-name", "model-batch-dummy-smoke"
+      ]
+    },
+    {
+      "id": "model-batch-prefill-decode-sweep",
+      "description": "Offline static batch sweep for prefill and decode latency.",
+      "module": "sglang.benchmark.model_batch",
+      "server_args": [
+        "--model-path", "${SGLANG_MODEL_PATH}",
+        "--quantization", "gptq",
+        "--attention-backend", "triton",
+        "--disable-cuda-graph",
+        "--mem-fraction-static", "0.85",
+        "--tp-size", "1"
+      ],
+      "args": [
+        "--batch-size", "1", "4",
+        "--input-len", "2048",
+        "--output-len", "64",
+        "--run-name", "model-batch-prefill-decode-sweep"
+      ]
+    },
+    {
+      "id": "server-batch-cold",
+      "description": "Server static batch with cold radix cache.",
+      "module": "sglang.benchmark.server_batch",
+      "server_args": [
+        "--model-path", "${SGLANG_MODEL_PATH}",
+        "--host", "0.0.0.0",
+        "--port", "30000",
+        "--quantization", "gptq",
+        "--attention-backend", "triton",
+        "--disable-cuda-graph",
+        "--mem-fraction-static", "0.85",
+        "--tp-size", "1"
+      ],
+      "args": [
+        "--batch-size", "1", "4",
+        "--input-len", "2048",
+        "--output-len", "64",
+        "--run-name", "server-batch-cold",
+        "--cache-hit-rate", "0.0"
+      ]
+    },
+    {
+      "id": "server-batch-warm",
+      "description": "Server static batch with 90% radix cache hit rate.",
+      "module": "sglang.benchmark.server_batch",
+      "server_args": [
+        "--model-path", "${SGLANG_MODEL_PATH}",
+        "--host", "0.0.0.0",
+        "--port", "30000",
+        "--quantization", "gptq",
+        "--attention-backend", "triton",
+        "--disable-cuda-graph",
+        "--mem-fraction-static", "0.85",
+        "--tp-size", "1"
+      ],
+      "args": [
+        "--batch-size", "1", "4",
+        "--input-len", "2048",
+        "--output-len", "64",
+        "--run-name", "server-batch-warm",
+        "--cache-hit-rate", "0.9"
+      ]
+    },
+    {
+      "id": "server-traffic-random",
+      "description": "Online dynamic traffic with random inputs.",
+      "module": "sglang.benchmark.server_traffic",
+      "start_server": true,
+      "args": [
+        "--backend", "sglang",
+        "--base-url", "${SGLANG_BASE_URL}",
+        "--output-file", "${SGLANG_BENCH_OUTPUT_DIR}/server-traffic-random.jsonl",
+        "--dataset-name", "random",
+        "--num-prompts", "128",
+        "--random-input-len", "128",
+        "--random-output-len", "128",
+        "--random-range-ratio", "0.0",
+        "--request-rate", "inf",
+        "--max-concurrency", "4",
+        "--warmup-requests", "4"
+      ]
+    },
+    {
+      "id": "server-traffic-shared-prefix-zipf",
+      "description": "Online dynamic traffic with Zipf shared prefixes.",
+      "module": "sglang.benchmark.server_traffic",
+      "start_server": true,
+      "args": [
+        "--backend", "sglang",
+        "--base-url", "${SGLANG_BASE_URL}",
+        "--output-file", "${SGLANG_BENCH_OUTPUT_DIR}/server-traffic-shared-prefix-zipf.jsonl",
+        "--dataset-name", "generated-shared-prefix",
+        "--num-prompts", "32",
+        "--request-rate", "inf",
+        "--max-concurrency", "4",
+        "--warmup-requests", "4",
+        "--output-details",
+        "--gsp-num-groups", "4",
+        "--gsp-prompts-per-group", "8",
+        "--gsp-system-prompt-len", "1024",
+        "--gsp-question-len", "128",
+        "--gsp-output-len", "128",
+        "--gsp-range-ratio", "1.0",
+        "--gsp-group-distribution", "zipf",
+        "--gsp-zipf-alpha", "1.2"
+      ]
+    }
+  ]
+}

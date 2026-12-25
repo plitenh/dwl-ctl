@@ -68,15 +68,15 @@ let
 in
 {
   sglang-local-build =
-    mkApp "dwl-ctl-sglang-local-build" "Build SGLang from the local third_party/sglang submodule"
+    mkApp "dwl-ctl-sglang-local-build" "Build SGLang from the local benchmarks/cases/sglang submodule"
       ''
-        test -f third_party/sglang/.git
+        test -f benchmarks/cases/sglang/.git
         VENV="''${SGLANG_VENV:-$ROOT/.venv-sglang}"
         if [[ ! -x "$VENV/bin/python" ]]; then
           echo "[sglang] creating venv at $VENV"
           uv venv --clear --python "${python}/bin/python3.11" "$VENV"
         fi
-        uv pip install --python "$VENV/bin/python" --prerelease=allow -v -e "$ROOT/third_party/sglang/python"
+        uv pip install --python "$VENV/bin/python" --prerelease=allow -v -e "$ROOT/benchmarks/cases/sglang/python"
         "$VENV/bin/python" -c 'import pathlib, sglang; print("sglang", sglang.__version__); print("path", pathlib.Path(sglang.__file__).resolve())'
       '';
 
@@ -88,7 +88,7 @@ in
     }
     OUT="''${SGLANG_RELEASE_OUT:-$ROOT/artifacts/sglang-dist}"
     mkdir -p "$OUT"
-    uv build --sdist --wheel --out-dir "$OUT" "$ROOT/third_party/sglang/python"
+    uv build --sdist --wheel --out-dir "$OUT" "$ROOT/benchmarks/cases/sglang/python"
     ls -lh "$OUT"
   '';
 

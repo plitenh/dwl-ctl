@@ -64,6 +64,25 @@ jobs:
       - name: Nix format check
         run: nix fmt -- --check .
 
+  validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run CPU-simulated validation gate
+        run: python ci/validation/run_validation.py --jobs 2 --output-dir artifacts/validation
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: validation-report
+          path: artifacts/validation
+          if-no-files-found: error
+
   recognition-fixtures:
     runs-on: ubuntu-latest
     steps:
@@ -114,11 +133,11 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Validate benchmark cases
-        run: python benchmarks/scripts/validate_cases.py
+      - name: Validate upstream benchmark manifest
+        run: python benchmarks/scripts/run_upstream.py --validate-only
 
       - name: Compile benchmark scripts
-        run: python -m py_compile benchmarks/scripts/validate_cases.py benchmarks/scripts/run_case.py benchmarks/scripts/aggregate_results.py
+        run: python -m py_compile benchmarks/scripts/run_upstream.py
 
       - name: Shell syntax check
         run: bash -n benchmarks/scripts/run_bench.sh
@@ -237,7 +256,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Run SGLang benchmark cases
+      - name: Run upstream SGLang benchmarks
         run: bash benchmarks/scripts/run_bench.sh
 
       - uses: actions/upload-artifact@v4

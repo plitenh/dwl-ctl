@@ -1,4 +1,4 @@
-[submodule "third_party/sglang"]
-	path = third_party/sglang
+[submodule "benchmarks/cases/sglang"]
+	path = benchmarks/cases/sglang
 	url = https://github.com/plitenh/sglang.git
 	branch = main

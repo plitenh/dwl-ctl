@@ -89,15 +89,15 @@ FROM gpu-runtime AS sglang-source-local
 ARG GPU_BACKEND
 ENV DEBIAN_FRONTEND=noninteractive
 WORKDIR /workspace
-COPY third_party/sglang third_party/sglang
+COPY benchmarks/cases/sglang benchmarks/cases/sglang
 COPY patches/sglang patches/sglang
 COPY scripts scripts
-RUN if [ ! -d third_party/sglang/.git ]; then \
-        echo "third_party/sglang submodule is not initialized" >&2; \
+RUN if [ ! -d benchmarks/cases/sglang/.git ]; then \
+        echo "benchmarks/cases/sglang submodule is not initialized" >&2; \
         exit 1; \
     fi
-RUN bash scripts/apply-patches.sh /workspace/third_party/sglang /workspace/patches/sglang
-RUN cd third_party/sglang/python && python3 -m pip install --no-cache-dir -e ".[all]"
+RUN bash scripts/apply-patches.sh /workspace/benchmarks/cases/sglang /workspace/patches/sglang
+RUN cd benchmarks/cases/sglang/python && python3 -m pip install --no-cache-dir -e ".[all]"
 EXPOSE 30000 8080
 CMD ["sleep", "infinity"]
 
@@ -111,11 +111,11 @@ ENV DEBIAN_FRONTEND=noninteractive \
     GIT_COMMITTER_NAME=dwl-ctl \
     GIT_COMMITTER_EMAIL=dwl-ctl@localhost
 WORKDIR /workspace
-RUN git clone --depth 1 --branch "${SGLANG_REF}" "${SGLANG_REPO}" third_party/sglang
+RUN git clone --depth 1 --branch "${SGLANG_REF}" "${SGLANG_REPO}" benchmarks/cases/sglang
 COPY patches/sglang patches/sglang
 COPY scripts scripts
-RUN bash scripts/apply-patches.sh /workspace/third_party/sglang /workspace/patches/sglang
-RUN cd third_party/sglang/python && python3 -m pip install --no-cache-dir -e ".[all]"
+RUN bash scripts/apply-patches.sh /workspace/benchmarks/cases/sglang /workspace/patches/sglang
+RUN cd benchmarks/cases/sglang/python && python3 -m pip install --no-cache-dir -e ".[all]"
 EXPOSE 30000 8080
 CMD ["sleep", "infinity"]
 
