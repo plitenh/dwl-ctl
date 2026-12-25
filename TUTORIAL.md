@@ -335,7 +335,150 @@ OCR 本地 SQLite 记忆默认启用，数据库位于
 它不会自动应用，也不会更新模型权重。若不需要持久化，可用
 `--no-memory`；它不能和 `--memory-dir` 或反馈选项同时使用。
 
-## 11. 常见问题
+## 11. 容器功能与使用
+
+仓库用 `ci/docker/Dockerfile` 定义多阶段镜像，并由
+`ci/docker/build.sh` 提供构建和运行快捷命令。需要安装 Docker Engine；
+Buildx 用于额外的 Dockerfile 静态检查。进入项目根目录后，先查看参数：
+
+```bash
+bash ci/docker/build.sh help
+```
+
+### 镜像用途
+
+| Target | 镜像和功能 | GPU |
+|---|---|---|
+| `ci-runtime` | Ubuntu + Nix + 仓库源码，用于容器内执行构建和 CI 命令 | 不需要 |
+| `demo-desktop` | CI 环境加 dwl/Wayland 工具、Flatpak、Steam；Feishu Flatpak 尽力安装 | 不需要 |
+| `sglang-runtime` | 基于预构建 SGLang 镜像，加入 `dwl-ctl` 和 ModelScope；用于 OCR 模型服务联调 | 需要与基础镜像匹配的 GPU 环境 |
+| `sglang-source-local` | 基于 GPU 开发镜像安装仓库 submodule 中的 SGLang，并应用 `patches/sglang` | 需要对应 CUDA 或 ROCm 开发环境 |
+| `sglang-source-upstream` | 克隆指定 SGLang 仓库和分支，应用项目补丁并安装源码 | 需要对应 CUDA 或 ROCm 开发环境 |
+
+容器默认命令是 `sleep infinity`，供运行脚本传入任务命令或使用者进入
+容器。模型权重不会打包进这些镜像。
+
+### CI 工具容器
+
+```bash
+bash ci/docker/build.sh ci-runtime
+bash ci/docker/build.sh run-ci bash -lc 'cd /workspace && nix build .#dwl-ctl'
+```
+
+`ci-runtime` 会把当前源码复制到 `/workspace`，并预装 Nix。`run-ci`
+使用 `--rm`，容器退出后自动删除。若要让容器中的命令写出需保留的文件，
+可将主机目录挂载到容器：
+
+```bash
+mkdir -p "$PWD/artifacts"
+docker run --rm -it \
+  -v "$PWD/artifacts:/workspace/artifacts" \
+  dwl-ctl:ci-runtime bash
+```
+
+### Wayland / Flatpak 桌面 smoke 容器
+
+```bash
+bash ci/docker/build.sh demo-desktop
+bash ci/docker/build.sh run-demo ci/wayland/wayland_flatpak_steam.sh
+```
+
+该镜像准备独立的 headless `dwl` Wayland 会话，检查 Flatpak Steam
+启动流程，并在 Feishu Flatpak 可用时一并检查。运行脚本会自行创建临时
+Wayland socket，不连接主机桌面，也不执行 `dwl-ctl` 自动操作任务。
+`run-demo` 使用 `--privileged` 以支持容器里的 Flatpak/FUSE；只在隔离的
+测试环境运行此 smoke 流程。`--privileged` 会扩大容器可访问的主机设备
+和内核接口。
+
+### SGLang OCR 容器
+
+```bash
+bash ci/docker/build.sh sglang-runtime
+bash ci/docker/build.sh run-sglang ci/sglang/serve_ocr.sh
+```
+
+`run-sglang` 默认把 GPU 暴露给容器，将容器的 30000 和 8080 端口绑定到
+主机的 `127.0.0.1`，并使用 16 GiB shared memory。OCR 服务脚本会检查
+服务健康状态、运行一次图像识别和 JSON 序列化。默认会从 ModelScope
+下载 PaddleOCR-VL 到容器中的 `/workspace/models/ocr`，并把结果写到
+`/workspace/outputs/ocr_colors.json`；由于快捷命令使用 `--rm`，需要持久
+保存模型和结果时应直接使用 `docker run` 并挂载目录：
+
+```bash
+mkdir -p "$PWD/models" "$PWD/outputs"
+docker run --rm --gpus all --ipc host --shm-size 16g \
+  -p 127.0.0.1:30000:30000 \
+  -p 127.0.0.1:8080:8080 \
+  -v "$PWD/models:/workspace/models" \
+  -v "$PWD/outputs:/workspace/outputs" \
+  dwl-ctl:sglang-runtime \
+  bash /workspace/ci/sglang/serve_ocr.sh
+```
+
+直接运行容器时，可用 `-e` 传入 `MODEL_DIR`、`SGLANG_MODEL`、
+`SGLANG_HOST`、`SGLANG_PORT`、`SGLANG_EXTRA_ARGS` 或 `OUTPUT`。例如，
+挂载的模型目录下可用 `-e MODEL_DIR=/workspace/models/my-ocr-model`
+覆盖默认模型路径。需要让 `dwl-ctl` 使用已有服务时，把 endpoint 设为
+`http://127.0.0.1:30000/v1`。若主机没有 NVIDIA CUDA GPU，可设置
+`GPU_BACKEND=rocm` 并通过 `SGLANG_IMAGE` 提供兼容的 ROCm SGLang 基础
+镜像；容器镜像、设备映射和主机驱动必须使用相符的后端。
+构建和运行时都要选择 ROCm 后端，例如：
+
+```bash
+GPU_BACKEND=rocm \
+SGLANG_IMAGE=your-rocm-sglang-image:tag \
+bash ci/docker/build.sh sglang-runtime
+GPU_BACKEND=rocm bash ci/docker/build.sh run-sglang ci/sglang/serve_ocr.sh
+```
+
+### SGLang 源码开发容器
+
+```bash
+GPU_BACKEND=cuda bash ci/docker/build.sh sglang-source-local
+docker run --rm -it --gpus all --ipc host --shm-size 16g \
+  dwl-ctl:sglang-source-local bash
+```
+
+`sglang-source-local` 使用已初始化的 `third_party/sglang` submodule，
+构建镜像时应用 `patches/sglang`。当前 Dockerfile 要求 submodule 的
+`third_party/sglang/.git` 是目录，并且 Docker build context 会忽略
+`.git`；常规 Git submodule 的 `.git` 是文件，因此当前本地源码镜像构建
+会在此检查处失败。`sglang-source-upstream` 则从
+`SGLANG_REPO` 和 `SGLANG_REF` 指定的远端仓库/分支克隆源码：
+
+```bash
+SGLANG_REPO=https://github.com/plitenh/sglang.git \
+SGLANG_REF=main \
+GPU_BACKEND=cuda \
+bash ci/docker/build.sh sglang-source-upstream
+```
+
+这两个 target 用于源码构建和调试，不会自动启动推理服务。进入容器后，
+可以按 SGLang 的命令行参数手动启动服务。AMD ROCm 构建时使用
+`GPU_BACKEND=rocm`，并按显卡设置 `GPU_ARCH` 和
+`PYTORCH_ROCM_ARCH`；运行容器时需要映射 `/dev/kfd` 和 `/dev/dri`。
+
+`ci/docker/configuration.nix` 还描述了一个带 dwl、Wayland 工具、Flatpak
+和桌面用户的 NixOS 容器配置。它是供 NixOS 容器使用的配置文件；
+上述 Docker helper 实际构建和运行的是 `ci/docker/Dockerfile` 中的
+镜像阶段。
+
+### 容器构建参数
+
+常用覆盖项：
+
+- `GPU_BACKEND=cuda|rocm`：GPU 后端，默认 `cuda`。
+- `GPU_ARCH`、`PYTORCH_ROCM_ARCH`：GPU 代码生成目标。
+- `SGLANG_IMAGE`：预构建 SGLang 运行时基础镜像。
+- `SGLANG_REPO`、`SGLANG_REF`：上游源码容器所用的仓库和分支。
+- `SGLANG_PORT`、`AGENT_PORT`：主机映射端口，默认 `30000`、`8080`。
+- `CI_IMAGE`、`DEMO_IMAGE`、`SGLANG_RUNTIME_IMAGE`：本地镜像标签。
+
+GitHub Actions 中的 Docker jobs 会检查脚本和 Dockerfile，运行 SGLang OCR
+容器联调，以及 headless Wayland/Flatpak 桌面 smoke。它们不构成模型自主
+操作桌面的端到端测试。
+
+## 12. 常见问题
 
 - **连接模型服务失败**：确认服务进程正在运行、地址和端口可达，且
   `--model` 与服务端名称一致。模型服务不是由 `dwl-ctl` 自动启动的。
