@@ -32,6 +32,18 @@ on:
         description: Text decision model served by the endpoint
         type: string
         default: Qwen4-35B
+      run_benchmark:
+        description: Run GPU-backed SGLang benchmark cases
+        type: boolean
+        default: false
+      benchmark_model_path:
+        description: Local SGLang model path for benchmark cases
+        type: string
+        default: ''
+      benchmark_start_server:
+        description: Start SGLang server inside the benchmark job
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -93,6 +105,24 @@ jobs:
           python -m py_compile ci/recognition/evaluate.py
           python ci/recognition/evaluate.py --validate-only
 
+  benchmark-static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate benchmark cases
+        run: python benchmarks/scripts/validate_cases.py
+
+      - name: Compile benchmark scripts
+        run: python -m py_compile benchmarks/scripts/validate_cases.py benchmarks/scripts/run_case.py benchmarks/scripts/aggregate_results.py
+
+      - name: Shell syntax check
+        run: bash -n benchmarks/scripts/run_all.sh
+
   recognition-eval:
     if: github.event_name == 'workflow_dispatch' && inputs.run_recognition_eval
     runs-on: ${{ inputs.runner_label || 'ubuntu-latest' }}
@@ -150,7 +180,6 @@ jobs:
     steps:
       - name: Record approved recognition score
         run: echo "Recognition score ${{ needs.recognition-eval.outputs.score }} passed the 0.85 threshold and received environment approval."
-
   sglang-flake-build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -194,6 +223,29 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" artifacts/sglang-dist/* --generate-notes
+
+  benchmark-gpu:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_benchmark && inputs.benchmark_model_path != ''
+    needs: benchmark-static
+    runs-on: ${{ inputs.runner_label || vars.SGLANG_RUNNER_LABEL || 'ubuntu-latest' }}
+    timeout-minutes: 240
+    env:
+      SGLANG_PYTHON: ${{ vars.SGLANG_PYTHON || 'python3' }}
+      SGLANG_MODEL_PATH: ${{ inputs.benchmark_model_path }}
+      SGLANG_START_SERVER: ${{ inputs.benchmark_start_server && '1' || '0' }}
+      SGLANG_BENCH_OUTPUT_DIR: artifacts/benchmarks
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run SGLang benchmark cases
+        run: bash benchmarks/scripts/run_all.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sglang-benchmarks
+          path: artifacts/benchmarks
+          if-no-files-found: warn
 
   docker-static:
     needs: nix-static

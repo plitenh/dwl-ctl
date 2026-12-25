@@ -1,0 +1,32 @@
+{
+  "id": "gptq-speed-decode-c4",
+  "description": "Decode-oriented random traffic at concurrency 4",
+  "model": {
+    "path_env": "SGLANG_MODEL_PATH",
+    "default_path": "",
+    "quantization": "gptq"
+  },
+  "server": {
+    "host": "0.0.0.0",
+    "port": 30000,
+    "ready_timeout_sec": 1800,
+    "extra_args": [
+      "--attention-backend", "triton",
+      "--disable-cuda-graph",
+      "--mem-fraction-static", "0.85",
+      "--tp-size", "1"
+    ]
+  },
+  "benchmark": {
+    "backend": "sglang",
+    "dataset_name": "random",
+    "num_prompts": 128,
+    "random_input_len": 128,
+    "random_output_len": 128,
+    "random_range_ratio": 0.0,
+    "request_rate": "inf",
+    "max_concurrency": 4,
+    "warmup_requests": 4,
+    "output_details": false
+  }
+}

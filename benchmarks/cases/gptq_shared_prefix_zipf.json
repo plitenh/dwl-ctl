@@ -1,0 +1,37 @@
+{
+  "id": "gptq-shared-prefix-zipf",
+  "description": "Zipf shared-prefix workload with a hot system prompt",
+  "model": {
+    "path_env": "SGLANG_MODEL_PATH",
+    "default_path": "",
+    "quantization": "gptq"
+  },
+  "server": {
+    "host": "0.0.0.0",
+    "port": 30000,
+    "ready_timeout_sec": 1800,
+    "extra_args": [
+      "--attention-backend", "triton",
+      "--disable-cuda-graph",
+      "--mem-fraction-static", "0.85",
+      "--tp-size", "1"
+    ]
+  },
+  "benchmark": {
+    "backend": "sglang",
+    "dataset_name": "generated-shared-prefix",
+    "num_prompts": 32,
+    "request_rate": "inf",
+    "max_concurrency": 4,
+    "warmup_requests": 4,
+    "output_details": true,
+    "gsp_num_groups": 4,
+    "gsp_prompts_per_group": 8,
+    "gsp_system_prompt_len": 1024,
+    "gsp_question_len": 128,
+    "gsp_output_len": 128,
+    "gsp_range_ratio": 1.0,
+    "gsp_group_distribution": "zipf",
+    "gsp_zipf_alpha": 1.2
+  }
+}
