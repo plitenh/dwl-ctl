@@ -2,7 +2,7 @@ ARG NIX_BASE_IMAGE=nixos/nix:2.24.11
 ARG UBUNTU_RUNTIME_IMAGE=ubuntu:22.04
 ARG CUDA_RUNTIME_IMAGE=nvidia/cuda:12.6.3-devel-ubuntu22.04
 ARG ROCM_RUNTIME_IMAGE=rocm/sgl-dev:v0.5.20-rocm724-gfx1151-20260924
-ARG SGLANG_IMAGE=docker.m.daocloud.io/lmsysorg/sglang:latest
+ARG SGLANG_IMAGE=docker.m.daocloud.io/lmsysorg/sglang:v0.5.20
 ARG SGLANG_REPO=https://github.com/plitenh/sglang.git
 ARG SGLANG_REF=main
 ARG GPU_BACKEND=cuda
@@ -10,8 +10,8 @@ ARG GPU_RUNTIME_IMAGE=${CUDA_RUNTIME_IMAGE}
 ARG GPU_ARCH=
 ARG PYTORCH_ROCM_ARCH=
 ARG DEMO=0
-ARG FLATPAK_STEAM_REF=com.valvesoftware.Steam
-ARG FLATPAK_FEISHU_REF=com.bytedance.Feishu
+ARG FLATPAK_STEAM_REF=app/com.valvesoftware.Steam/x86_64/stable
+ARG FLATPAK_FEISHU_REF=
 
 FROM ${NIX_BASE_IMAGE} AS nix-base
 ENV NIX_CONFIG="experimental-features = nix-command flakes"
@@ -85,19 +85,27 @@ RUN if [ "${DEMO}" = "1" ]; then \
 EXPOSE 30000 8080
 CMD ["sleep", "infinity"]
 
+# Local-only convenience stage. A normal CI checkout cannot build this target:
+# Docker excludes the submodule gitfile and the referenced .git/modules object DB
+# from the build context. CI must use sglang-source-upstream instead.
 FROM gpu-runtime AS sglang-source-local
 ARG GPU_BACKEND
 ENV DEBIAN_FRONTEND=noninteractive
 WORKDIR /workspace
-COPY third_party/sglang third_party/sglang
+COPY benchmarks/cases/sglang benchmarks/cases/sglang
 COPY patches/sglang patches/sglang
 COPY scripts scripts
-RUN if [ ! -d third_party/sglang/.git ]; then \
-        echo "third_party/sglang submodule is not initialized" >&2; \
+RUN if [ ! -e benchmarks/cases/sglang/.git ]; then \
+        echo "benchmarks/cases/sglang submodule gitfile is not present in the Docker build context" >&2; \
+        echo "sglang-source-local is local-only; CI must use sglang-source-upstream" >&2; \
         exit 1; \
     fi
-RUN bash scripts/apply-patches.sh /workspace/third_party/sglang /workspace/patches/sglang
-RUN cd third_party/sglang/python && python3 -m pip install --no-cache-dir -e ".[all]"
+RUN git -C benchmarks/cases/sglang rev-parse --is-inside-work-tree >/dev/null 2>&1 || { \
+        echo "benchmarks/cases/sglang is not a usable git worktree in this image" >&2; \
+        exit 1; \
+    }
+RUN bash scripts/apply-patches.sh /workspace/benchmarks/cases/sglang /workspace/patches/sglang
+RUN cd benchmarks/cases/sglang/python && python3 -m pip install --no-cache-dir -e ".[all]"
 EXPOSE 30000 8080
 CMD ["sleep", "infinity"]
 
@@ -111,11 +119,11 @@ ENV DEBIAN_FRONTEND=noninteractive \
     GIT_COMMITTER_NAME=dwl-ctl \
     GIT_COMMITTER_EMAIL=dwl-ctl@localhost
 WORKDIR /workspace
-RUN git clone --depth 1 --branch "${SGLANG_REF}" "${SGLANG_REPO}" third_party/sglang
+RUN git clone --depth 1 --branch "${SGLANG_REF}" "${SGLANG_REPO}" benchmarks/cases/sglang
 COPY patches/sglang patches/sglang
 COPY scripts scripts
-RUN bash scripts/apply-patches.sh /workspace/third_party/sglang /workspace/patches/sglang
-RUN cd third_party/sglang/python && python3 -m pip install --no-cache-dir -e ".[all]"
+RUN bash scripts/apply-patches.sh /workspace/benchmarks/cases/sglang /workspace/patches/sglang
+RUN cd benchmarks/cases/sglang/python && python3 -m pip install --no-cache-dir -e ".[all]"
 EXPOSE 30000 8080
 CMD ["sleep", "infinity"]
 
@@ -153,8 +161,16 @@ RUN set -eu; \
             xdg-utils; \
         rm -rf /var/lib/apt/lists/*; \
         flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo; \
-        flatpak install -y flathub "${FLATPAK_STEAM_REF}"; \
-        flatpak install -y flathub "${FLATPAK_FEISHU_REF}" || echo "demo-desktop: optional Feishu Flatpak skipped"; \
+        if [ -n "${FLATPAK_STEAM_REF}" ]; then \
+            flatpak install -y flathub "${FLATPAK_STEAM_REF}"; \
+        else \
+            echo "demo-desktop: FLATPAK_STEAM_REF is empty; skipping Steam"; \
+        fi; \
+        if [ -n "${FLATPAK_FEISHU_REF}" ]; then \
+            flatpak install -y flathub "${FLATPAK_FEISHU_REF}"; \
+        else \
+            echo "demo-desktop: FLATPAK_FEISHU_REF is empty; skipping Feishu"; \
+        fi; \
         echo "demo-desktop: installing dwl Wayland tools from the flake"; \
         nix --extra-experimental-features "nix-command flakes" build .#wayland-desktop --out-link /opt/dwl-ctl-wayland; \
         echo "demo-desktop: Flatpak refs: ${FLATPAK_STEAM_REF}, ${FLATPAK_FEISHU_REF}"; \

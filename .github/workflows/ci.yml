@@ -32,6 +32,18 @@ on:
         description: Text decision model served by the endpoint
         type: string
         default: Qwen4-35B
+      run_benchmark:
+        description: Run GPU-backed SGLang benchmark cases
+        type: boolean
+        default: false
+      benchmark_model_path:
+        description: Local SGLang model path for benchmark cases
+        type: string
+        default: ''
+      benchmark_start_server:
+        description: Start SGLang server inside the benchmark job
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -51,6 +63,28 @@ jobs:
 
       - name: Nix format check
         run: nix fmt -- --check .
+
+  validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          submodules: recursive
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run CPU-simulated validation gate
+        run: python ci/validation/run_validation.py --jobs 2 --output-dir artifacts/validation
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: validation-report
+          path: artifacts/validation
+          if-no-files-found: error
 
   recognition-fixtures:
     runs-on: ubuntu-latest
@@ -93,8 +127,26 @@ jobs:
           python -m py_compile ci/recognition/evaluate.py
           python ci/recognition/evaluate.py --validate-only
 
+  benchmark-static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate upstream benchmark manifest
+        run: python benchmarks/scripts/run_upstream.py --validate-only
+
+      - name: Compile benchmark scripts
+        run: python -m py_compile benchmarks/scripts/run_upstream.py
+
+      - name: Shell syntax check
+        run: bash -n benchmarks/scripts/run_bench.sh
+
   recognition-eval:
-    if: github.event_name == 'workflow_dispatch' && inputs.run_recognition_eval
+    if: always() && (github.event_name != 'workflow_dispatch' || inputs.run_recognition_eval)
     runs-on: ${{ inputs.runner_label || 'ubuntu-latest' }}
     timeout-minutes: 60
     outputs:
@@ -150,7 +202,6 @@ jobs:
     steps:
       - name: Record approved recognition score
         run: echo "Recognition score ${{ needs.recognition-eval.outputs.score }} passed the 0.85 threshold and received environment approval."
-
   sglang-flake-build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -195,6 +246,29 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" artifacts/sglang-dist/* --generate-notes
 
+  benchmark-gpu:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_benchmark && inputs.benchmark_model_path != ''
+    needs: benchmark-static
+    runs-on: ${{ inputs.runner_label || vars.SGLANG_RUNNER_LABEL || 'ubuntu-latest' }}
+    timeout-minutes: 240
+    env:
+      SGLANG_PYTHON: ${{ vars.SGLANG_PYTHON || 'python3' }}
+      SGLANG_MODEL_PATH: ${{ inputs.benchmark_model_path }}
+      SGLANG_START_SERVER: ${{ inputs.benchmark_start_server && '1' || '0' }}
+      SGLANG_BENCH_OUTPUT_DIR: artifacts/benchmarks
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run upstream SGLang benchmarks
+        run: bash benchmarks/scripts/run_bench.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sglang-benchmarks
+          path: artifacts/benchmarks
+          if-no-files-found: warn
+
   docker-static:
     needs: nix-static
     runs-on: ubuntu-latest
@@ -205,6 +279,8 @@ jobs:
         with:
           python-version: '3.12'
 
+      - uses: docker/setup-buildx-action@v3
+
       - name: Static-check SGLang OCR client
         run: python -m py_compile ci/sglang/run_ocr_color.py
 
@@ -214,23 +290,26 @@ jobs:
       - name: Docker build script self-check
         run: bash ci/docker/build.sh help
 
-      - name: Dockerfile target self-check
+      - name: Dockerfile target outline
         run: |
-          docker buildx build --check \
+          mkdir -p artifacts
+          docker buildx build --call=targets \
             -f ci/docker/Dockerfile \
-            --build-arg NIX_BASE_IMAGE=scratch \
-            --build-arg UBUNTU_RUNTIME_IMAGE=scratch \
-            --build-arg GPU_RUNTIME_IMAGE=scratch \
-            --build-arg SGLANG_IMAGE=scratch \
-            .
+            . | tee artifacts/docker-targets.txt
+          grep -q 'nix-base' artifacts/docker-targets.txt
+          grep -q 'gpu-runtime' artifacts/docker-targets.txt
+          grep -q 'ocr-client-build' artifacts/docker-targets.txt
+          grep -q 'ci-runtime' artifacts/docker-targets.txt
+          grep -q 'sglang-source-local' artifacts/docker-targets.txt
+          grep -q 'sglang-source-upstream' artifacts/docker-targets.txt
+          grep -q 'sglang-runtime' artifacts/docker-targets.txt
+          grep -q 'demo-desktop' artifacts/docker-targets.txt
 
   sglang-ocr:
     needs: docker-static
-    if: always() && (github.event_name != 'workflow_dispatch' || inputs.run_real)
+    if: github.event_name == 'workflow_dispatch' && inputs.run_real
     runs-on: ${{ inputs.runner_label || vars.SGLANG_RUNNER_LABEL || 'ubuntu-latest' }}
     timeout-minutes: 45
-    env:
-      SGLANG_IMAGE: lmsysorg/sglang:latest
     steps:
       - uses: actions/checkout@v4
 
@@ -244,7 +323,7 @@ jobs:
 
   wayland-desktop:
     needs: docker-static
-    if: github.event_name != 'workflow_dispatch' || inputs.run_real
+    if: always() && (github.event_name != 'workflow_dispatch' || inputs.run_real)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

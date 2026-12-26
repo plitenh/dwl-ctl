@@ -1,0 +1,272 @@
+{
+  "version": 1,
+  "huggingface": [
+    {
+      "id": "openai/gsm8k",
+      "url": "https://huggingface.co/datasets/openai/gsm8k"
+    },
+    {
+      "id": "cais/mmlu",
+      "url": "https://huggingface.co/datasets/cais/mmlu"
+    },
+    {
+      "id": "TIGER-Lab/MMLU-Pro",
+      "url": "https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro"
+    },
+    {
+      "id": "Idavidrein/gpqa",
+      "url": "https://huggingface.co/datasets/Idavidrein/gpqa"
+    },
+    {
+      "id": "openai/openai_humaneval",
+      "url": "https://huggingface.co/datasets/openai/openai_humaneval"
+    },
+    {
+      "id": "google-research-datasets/mbpp",
+      "url": "https://huggingface.co/datasets/google-research-datasets/mbpp"
+    },
+    {
+      "id": "Rowan/hellaswag",
+      "url": "https://huggingface.co/datasets/Rowan/hellaswag"
+    },
+    {
+      "id": "winogrande",
+      "url": "https://huggingface.co/datasets/winogrande"
+    },
+    {
+      "id": "allenai/ai2_arc",
+      "url": "https://huggingface.co/datasets/allenai/ai2_arc"
+    },
+    {
+      "id": "allenai/openbookqa",
+      "url": "https://huggingface.co/datasets/allenai/openbookqa"
+    },
+    {
+      "id": "google/boolq",
+      "url": "https://huggingface.co/datasets/google/boolq"
+    },
+    {
+      "id": "piqa",
+      "url": "https://huggingface.co/datasets/piqa"
+    },
+    {
+      "id": "truthful_qa",
+      "url": "https://huggingface.co/datasets/truthful_qa"
+    },
+    {
+      "id": "mandarjoshi/trivia_qa",
+      "url": "https://huggingface.co/datasets/mandarjoshi/trivia_qa"
+    },
+    {
+      "id": "natural_questions",
+      "url": "https://huggingface.co/datasets/natural_questions"
+    },
+    {
+      "id": "rajpurkar/squad_v2",
+      "url": "https://huggingface.co/datasets/rajpurkar/squad_v2"
+    },
+    {
+      "id": "ucinlp/drop",
+      "url": "https://huggingface.co/datasets/ucinlp/drop"
+    },
+    {
+      "id": "tasksource/bigbench",
+      "url": "https://huggingface.co/datasets/tasksource/bigbench"
+    },
+    {
+      "id": "google/IFEval",
+      "url": "https://huggingface.co/datasets/google/IFEval"
+    },
+    {
+      "id": "lmsys/mt_bench",
+      "url": "https://huggingface.co/datasets/lmsys/mt_bench"
+    },
+    {
+      "id": "tatsu-lab/alpaca_eval",
+      "url": "https://huggingface.co/datasets/tatsu-lab/alpaca_eval"
+    },
+    {
+      "id": "lmsys/arena-human-preference-55k",
+      "url": "https://huggingface.co/datasets/lmsys/arena-human-preference-55k"
+    },
+    {
+      "id": "EleutherAI/lambada_openai",
+      "url": "https://huggingface.co/datasets/EleutherAI/lambada_openai"
+    },
+    {
+      "id": "wikitext",
+      "url": "https://huggingface.co/datasets/wikitext"
+    },
+    {
+      "id": "abisee/cnn_dailymail",
+      "url": "https://huggingface.co/datasets/abisee/cnn_dailymail"
+    },
+    {
+      "id": "EdinburghNLP/xsum",
+      "url": "https://huggingface.co/datasets/EdinburghNLP/xsum"
+    },
+    {
+      "id": "samsum",
+      "url": "https://huggingface.co/datasets/samsum"
+    },
+    {
+      "id": "stanfordnlp/coqa",
+      "url": "https://huggingface.co/datasets/stanfordnlp/coqa"
+    },
+    {
+      "id": "allenai/quac",
+      "url": "https://huggingface.co/datasets/allenai/quac"
+    },
+    {
+      "id": "story_cloze",
+      "url": "https://huggingface.co/datasets/story_cloze"
+    },
+    {
+      "id": "super_glue",
+      "url": "https://huggingface.co/datasets/super_glue"
+    },
+    {
+      "id": "nyu-mll/glue",
+      "url": "https://huggingface.co/datasets/nyu-mll/glue"
+    },
+    {
+      "id": "xnli",
+      "url": "https://huggingface.co/datasets/xnli"
+    },
+    {
+      "id": "google-research-datasets/paws-x",
+      "url": "https://huggingface.co/datasets/google-research-datasets/paws-x"
+    },
+    {
+      "id": "facebook/mlqa",
+      "url": "https://huggingface.co/datasets/facebook/mlqa"
+    },
+    {
+      "id": "google-research-datasets/tydiqa",
+      "url": "https://huggingface.co/datasets/google-research-datasets/tydiqa"
+    },
+    {
+      "id": "google/xquad",
+      "url": "https://huggingface.co/datasets/google/xquad"
+    },
+    {
+      "id": "mozilla-foundation/common_voice_17_0",
+      "url": "https://huggingface.co/datasets/mozilla-foundation/common_voice_17_0"
+    },
+    {
+      "id": "librispeech_asr",
+      "url": "https://huggingface.co/datasets/librispeech_asr"
+    },
+    {
+      "id": "open_subtitles",
+      "url": "https://huggingface.co/datasets/open_subtitles"
+    },
+    {
+      "id": "code_search_net",
+      "url": "https://huggingface.co/datasets/code_search_net"
+    },
+    {
+      "id": "bigcode/the-stack",
+      "url": "https://huggingface.co/datasets/bigcode/the-stack"
+    },
+    {
+      "id": "bigcode/humanevalpack",
+      "url": "https://huggingface.co/datasets/bigcode/humanevalpack"
+    },
+    {
+      "id": "codeparrot/apps",
+      "url": "https://huggingface.co/datasets/codeparrot/apps"
+    },
+    {
+      "id": "xlangai/DS-1000",
+      "url": "https://huggingface.co/datasets/xlangai/DS-1000"
+    },
+    {
+      "id": "competition_math",
+      "url": "https://huggingface.co/datasets/competition_math"
+    },
+    {
+      "id": "AI-MO/NuminaMath-CoT",
+      "url": "https://huggingface.co/datasets/AI-MO/NuminaMath-CoT"
+    },
+    {
+      "id": "openai/webvid",
+      "url": "https://huggingface.co/datasets/openai/webvid"
+    },
+    {
+      "id": "HuggingFaceH4/ultrachat_200k",
+      "url": "https://huggingface.co/datasets/HuggingFaceH4/ultrachat_200k"
+    },
+    {
+      "id": "lighteval/MATH-Hard",
+      "url": "https://huggingface.co/datasets/lighteval/MATH-Hard"
+    }
+  ],
+  "github": [
+    {
+      "url": "https://github.com/EleutherAI/lm-evaluation-harness"
+    },
+    {
+      "url": "https://github.com/sgl-project/sglang"
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm"
+    },
+    {
+      "url": "https://github.com/zabr1314/openkda-multi-backend"
+    },
+    {
+      "url": "https://github.com/modelscope/ms-swift"
+    },
+    {
+      "url": "https://github.com/lm-sys/FastChat"
+    },
+    {
+      "url": "https://github.com/mlcommons/inference"
+    },
+    {
+      "url": "https://github.com/openai/simple-evals"
+    },
+    {
+      "url": "https://github.com/ishandhanani/srt-slurm"
+    },
+    {
+      "url": "https://github.com/HazyResearch/legalbench"
+    },
+    {
+      "url": "https://github.com/bigcode-project/bigcode-evaluation-harness"
+    }
+  ],
+  "community": [
+    {
+      "url": "https://github.com/open-compass/opencompass"
+    },
+    {
+      "url": "https://github.com/stanford-crfm/helm"
+    },
+    {
+      "url": "https://huggingface.co/spaces/open-llm-leaderboard/open_llm_leaderboard"
+    },
+    {
+      "url": "https://github.com/huggingface/lighteval"
+    },
+  {
+    "url": "https://github.com/openai/human-eval"
+  },
+  {
+    "url": "https://github.com/google/BIG-bench"
+  },
+    {
+      "url": "https://github.com/SuperCLUE-Finance/SuperCLUE"
+    },
+    {
+      "url": "https://github.com/hkust-nlp/ceval"
+    },
+    {
+      "url": "https://github.com/microsoft/AGIEval"
+    },
+    {
+      "url": "https://github.com/openai/evals"
+    }
+  ]
+}

@@ -14,7 +14,7 @@ These are the merge red lines for `dwl-ctl`.
 
 | Path | Rule |
 |---|---|
-| `third_party/sglang/` | SGLang submodule; do not modify the worktree in the main repo or point it at a patched commit |
+| `benchmarks/cases/sglang/` | SGLang submodule; do not modify the worktree in the main repo or point it at a patched commit |
 | `patches/sglang/` | Only ordered `.patch` files and `NOTES.md`; do not delete historical patches without review |
 | `flake.nix` / `flake.lock` | `flake.lock` is generated; do not edit by hand |
 | `.github/workflows/` | CI changes must document impact |
@@ -37,7 +37,7 @@ Do not commit model weights, LoRA or quantized weights, datasets, screenshots, r
 
 ## License
 
-- `third_party/sglang` is Apache-2.0; preserve its license and copyright notices.
+- `benchmarks/cases/sglang` is Apache-2.0; preserve its license and copyright notices.
 - `dwl-ctl` has not selected a final license. Do not add third-party code that conflicts with a future release.
 
 ## Quality gates

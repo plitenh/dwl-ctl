@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SGLANG_DIR="$ROOT/third_party/sglang"
+SGLANG_DIR="$ROOT/benchmarks/cases/sglang"
 PATCH_DIR="$ROOT/patches/sglang"
 
 cd "$SGLANG_DIR"

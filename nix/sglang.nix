@@ -67,16 +67,18 @@ let
     };
 in
 {
+  # Docker target: sglang-source-local. Local submodule build only; CI uses
+  # sglang-upstream-build for a clean, reproducible checkout.
   sglang-local-build =
-    mkApp "dwl-ctl-sglang-local-build" "Build SGLang from the local third_party/sglang submodule"
+    mkApp "dwl-ctl-sglang-local-build" "Build SGLang from the local benchmarks/cases/sglang submodule"
       ''
-        test -f third_party/sglang/.git
+        test -f benchmarks/cases/sglang/.git
         VENV="''${SGLANG_VENV:-$ROOT/.venv-sglang}"
         if [[ ! -x "$VENV/bin/python" ]]; then
           echo "[sglang] creating venv at $VENV"
           uv venv --clear --python "${python}/bin/python3.11" "$VENV"
         fi
-        uv pip install --python "$VENV/bin/python" --prerelease=allow -v -e "$ROOT/third_party/sglang/python"
+        uv pip install --python "$VENV/bin/python" --prerelease=allow -v -e "$ROOT/benchmarks/cases/sglang/python"
         "$VENV/bin/python" -c 'import pathlib, sglang; print("sglang", sglang.__version__); print("path", pathlib.Path(sglang.__file__).resolve())'
       '';
 
@@ -88,10 +90,11 @@ in
     }
     OUT="''${SGLANG_RELEASE_OUT:-$ROOT/artifacts/sglang-dist}"
     mkdir -p "$OUT"
-    uv build --sdist --wheel --out-dir "$OUT" "$ROOT/third_party/sglang/python"
+    uv build --sdist --wheel --out-dir "$OUT" "$ROOT/benchmarks/cases/sglang/python"
     ls -lh "$OUT"
   '';
 
+  # Docker target: sglang-source-upstream. This is the reproducible CI path.
   sglang-upstream-build =
     mkApp "dwl-ctl-sglang-upstream-build" "Clone and build SGLang from the upstream git repository"
       ''
@@ -99,14 +102,16 @@ in
         REPO="''${SGLANG_REPO:-https://github.com/plitenh/sglang.git}"
         REF="''${SGLANG_REF:-main}"
         VENV="$UPSTREAM/.venv"
-        fresh=0
         if [[ ! -d "$UPSTREAM/.git" ]]; then
-          fresh=1
           rm -rf "$UPSTREAM"
           mkdir -p "$(dirname "$UPSTREAM")"
           git clone --depth 1 --branch "$REF" "$REPO" "$UPSTREAM"
         fi
-        if [[ "$fresh" == "1" && -d "$ROOT/patches/sglang" ]]; then
+        # Reusing the checkout must not reuse previously patched or otherwise dirty
+        # source: always reset to upstream HEAD and reapply the current patch set.
+        git -C "$UPSTREAM" reset --hard
+        git -C "$UPSTREAM" clean -fd
+        if [[ -d "$ROOT/patches/sglang" ]]; then
           bash "$ROOT/scripts/apply-patches.sh" "$UPSTREAM" "$ROOT/patches/sglang"
         fi
         if [[ ! -x "$VENV/bin/python" ]]; then

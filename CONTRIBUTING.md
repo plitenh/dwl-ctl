@@ -40,7 +40,7 @@ Shell scripts must pass `shellcheck` and `shfmt -d`.
 All SGLang changes enter as ordered patches under `patches/sglang/`.
 
 ```bash
-cd third_party/sglang
+cd benchmarks/cases/sglang
 git switch -c dwl-ctl/<topic>
 # change and test locally
 git add -A

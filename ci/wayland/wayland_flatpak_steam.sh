@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-FLATPAK_STEAM_REF="${FLATPAK_STEAM_REF:-com.valvesoftware.Steam}"
-FLATPAK_FEISHU_REF="${FLATPAK_FEISHU_REF:-com.bytedance.Feishu}"
+FLATPAK_STEAM_REF="${FLATPAK_STEAM_REF:-app/com.valvesoftware.Steam/x86_64/stable}"
+FLATPAK_FEISHU_REF="${FLATPAK_FEISHU_REF:-}"
 RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/dwl-ctl-runtime}"
 WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}"
 WLR_BACKENDS="${WLR_BACKENDS:-headless}"
@@ -63,11 +63,12 @@ run_inner() {
 	echo "[wayland] running Steam Flatpak command on dwl"
 	timeout 120 flatpak run --command=sh "$FLATPAK_STEAM_REF" -c "$STEAM_SMOKE_COMMAND"
 
-	if flatpak info "$FLATPAK_FEISHU_REF" >/dev/null 2>&1; then
+	if [ -n "$FLATPAK_FEISHU_REF" ]; then
+		flatpak info "$FLATPAK_FEISHU_REF" >/dev/null
 		echo "[wayland] running Feishu Flatpak command on dwl"
 		timeout 120 flatpak run --command=sh "$FLATPAK_FEISHU_REF" -c 'echo feishu-flatpak-ok'
 	else
-		echo "[wayland] Feishu Flatpak not installed; skipping"
+		echo "[wayland] FLATPAK_FEISHU_REF is empty; skipping Feishu"
 	fi
 
 	echo "[wayland] dwl + Flatpak smoke passed"

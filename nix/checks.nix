@@ -24,13 +24,19 @@ let
         test -f "$root/ci/docker/Dockerfile"
         test -f "$root/ci/docker/build.sh"
         test -f "$root/ci/docker/configuration.nix"
+        test -f "$root/ci/validation/cases.py"
+        test -f "$root/ci/validation/run_validation.py"
         test -f "$root/ci/sglang/run_ocr_color.py"
         test -f "$root/ci/sglang/serve_ocr.sh"
         test -f "$root/ci/wayland/wayland_flatpak_steam.sh"
         test -f "$root/nix/sglang.nix"
         test -f "$root/scripts/recycle-sglang-upstream.sh"
+        test -f "$root/benchmarks/scripts/run_bench.sh"
+        test -f "$root/benchmarks/scripts/run_upstream.py"
+        test -f "$root/benchmarks/upstream_benchmarks.json"
+        test -f "$root/benchmarks/cases/datasets.json"
+        test -f "$root/docs/recon.md"
         test ! -e "$root/docker"
-        test ! -e "$root/docs"
         test -s "$root/README.md"
         test ! -e "$root/.github/workflows/pr.yml"
         touch "$out"
@@ -51,7 +57,7 @@ let
         while IFS= read -r file; do
           shellcheck "$file"
           shfmt -d "$file"
-        done < <(find "$root/scripts" "$root/ci" -type f -name '*.sh' -print | sort)
+        done < <(find "$root/scripts" "$root/ci" "$root/benchmarks" -type f -name '*.sh' -print | sort)
         touch "$out"
       '';
 

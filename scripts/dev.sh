@@ -7,7 +7,7 @@ echo "[dwl-ctl] submodule status:"
 git -C "$ROOT" submodule status --recursive
 
 echo "[dwl-ctl] repo checks:"
-test -d "$ROOT/third_party/sglang/.git"
+git -C "$ROOT/benchmarks/cases/sglang" rev-parse --git-dir >/dev/null 2>&1
 test -d "$ROOT/patches/sglang"
 test -f "$ROOT/ci/docker/Dockerfile"
 test -f "$ROOT/ci/docker/build.sh"
