@@ -54,6 +54,38 @@ Linux 构建会安装上述四个命令到 `result/bin/`。先检查帮助信息
 `dwl-ctl` 不会启动模型服务；先启动模型服务，再运行识别命令。
 `.#vision-ocr` 是 `.#dwl-ctl` 的兼容别名。
 
+### 2.1 模型与数据路径
+
+后续示例统一使用仓库内的 `artifacts/` 路径。先创建这些目录：
+
+```bash
+mkdir -p "$PWD/artifacts/models/ocr" \
+         "$PWD/artifacts/models/qwen4" \
+         "$PWD/artifacts/models/daisy-rose" \
+         "$PWD/artifacts/tutorial" \
+         "$PWD/artifacts/outputs"
+```
+
+本地可通过 Flake 拉取三个固定模型：
+
+```bash
+nix run .#pull-ocr
+nix run .#pull-qwen4
+nix run .#pull-daisy
+```
+
+默认下载到 `artifacts/models/`。用环境变量锁定本地或 CI 地址：
+
+```bash
+DWL_CTL_MODEL_ROOT="$PWD/artifacts/models" \
+MODEL_PULL_MODE=full \
+MODEL_PULL_TOTAL_TIMEOUT=0 \
+nix run .#pull-ocr
+```
+
+CI 使用 `MODEL_PULL_MODE=metadata` 先拉取配置和 tokenizer，验证仓库地址
+可达；完整权重在本地或 GPU runner 上再执行 `MODEL_PULL_MODE=full`。
+
 ## 3. 使用开发环境
 
 仓库提供三个 Nix 开发 shell：
@@ -95,7 +127,7 @@ nix run .#sglang-local-build
 ```bash
 nix run .#sglang-local-test
 SGLANG_RUN_SERVE=1 \
-SGLANG_MODEL_DIR=/path/to/PaddleOCR-VL-1.6 \
+SGLANG_MODEL_DIR="$PWD/artifacts/models/ocr" \
 SGLANG_MODEL=PaddlePaddle/PaddleOCR-VL-1.6 \
 nix run .#sglang-local-test
 ```
@@ -146,17 +178,17 @@ jq . outputs/ocr_colors.json
 
 ### Ollama
 
-启动 Ollama 服务，并确认已安装一个支持图像输入的模型：
+启动 Ollama 服务，并安装一个支持图像输入的模型：
 
 ```bash
 ollama serve
-ollama list
+ollama pull llava:latest
 ```
 
-在另一个终端向它发送图像时，使用兼容 API 地址和本地已安装的视觉模型名：
+在另一个终端向它发送图像时，使用兼容 API 地址和已安装的视觉模型名：
 
 ```bash
---base-url http://127.0.0.1:11434/v1 --model <视觉模型名>
+--base-url http://127.0.0.1:11434/v1 --model llava:latest
 ```
 
 ### SGLang（可选）
@@ -172,7 +204,7 @@ nix run .#sglang-local-build
 
 ```bash
 SGLANG_RUN_SERVE=1 \
-SGLANG_MODEL_DIR=/path/to/PaddleOCR-VL-1.6 \
+SGLANG_MODEL_DIR="$PWD/artifacts/models/ocr" \
 SGLANG_MODEL=PaddlePaddle/PaddleOCR-VL-1.6 \
 nix run .#sglang-local-test
 ```
@@ -181,6 +213,39 @@ nix run .#sglang-local-test
 集成流程。首次构建或模型下载可能需要较长时间和较多磁盘、显存空间。
 可通过 `SGLANG_HOST`、`SGLANG_PORT`、`SGLANG_EXTRA_ARGS` 修改服务设置；
 更多 Docker 子命令可运行 `bash ci/docker/build.sh help` 查看。
+
+### FreeToken（ROCm 可选）
+
+FreeToken 是 `third_party/FreeToken` submodule 提供的即时部署推理服务，
+用于在 AMD RDNA3/RDNA4 GPU 上运行本地模型。安装步骤见
+`third_party/FreeToken/docs/install_amd.md`；ROCm 路径不要安装 `[accel]`、
+`[fi]` 或 `[sgl]` extras。
+
+初始化 submodule 后，在 ROCm 环境中安装：
+
+```bash
+git submodule update --init --recursive
+cd third_party/FreeToken
+python -m pip install apache-tvm-ffi==0.1.13.post3
+python -m pip install --no-build-isolation -e .
+cd "$OLDPWD"
+```
+
+FreeToken 会启动 Qwen4 和 DaisyRose 两个服务，默认模型目录为
+`/tmp/dwl-ctl/models`，端口为 `1919` 和 `1920`。可先用 Flake 拉取模型到
+该目录，再启动服务：
+
+```bash
+DWL_CTL_MODEL_ROOT=/tmp/dwl-ctl/models nix run .#pull-qwen4
+DWL_CTL_MODEL_ROOT=/tmp/dwl-ctl/models nix run .#pull-daisy
+FREETOKEN_ROCM_ARCH=gfx1100 PYTORCH_ROCM_ARCH=gfx1100 \
+FREETOKEN_MODEL_ROOT=/tmp/dwl-ctl/models \
+bash ci/freetoken/serve_models.sh
+```
+
+`serve_models.sh` 只负责启动和健康检查；实际服务命令是 `ft serve`，
+可按 FreeToken 文档追加参数。CPU/NVIDIA 机器无法验证 ROCm 路径，只能
+做脚本和 submodule 静态检查。
 
 ## 6. 对图像做 OCR 和颜色序列化
 
@@ -201,7 +266,7 @@ nix run .#sglang-local-test
 ```bash
 ./result/bin/dwl-ctl \
   --base-url http://127.0.0.1:11434/v1 \
-  --model <视觉模型名> \
+  --model llava:latest \
   --image-file ./capture.png \
   --output ./outputs/recognition.json
 ```
@@ -212,7 +277,7 @@ nix run .#sglang-local-test
 ./result/bin/dwl-ctl \
   --base-url http://127.0.0.1:30000/v1 \
   --model PaddleOCR-VL-1.6 \
-  --image-url 'https://example.org/screenshot.png' \
+  --image-url 'https://resources.modelscope.cn/race/image/7a76610c-befe-4f56-8e6a-5f00ed57a0c6.png' \
   --output ./outputs/recognition.json
 ```
 
@@ -417,7 +482,7 @@ docker run --rm --gpus all --ipc host --shm-size 16g \
 
 直接运行容器时，可用 `-e` 传入 `MODEL_DIR`、`SGLANG_MODEL`、
 `SGLANG_HOST`、`SGLANG_PORT`、`SGLANG_EXTRA_ARGS` 或 `OUTPUT`。例如，
-挂载的模型目录下可用 `-e MODEL_DIR=/workspace/models/my-ocr-model`
+挂载的模型目录下可用 `-e MODEL_DIR=/workspace/models/ocr`
 覆盖默认模型路径。需要让 `dwl-ctl` 使用已有服务时，把 endpoint 设为
 `http://127.0.0.1:30000/v1`。若主机没有 NVIDIA CUDA GPU，可设置
 `GPU_BACKEND=rocm` 并通过 `SGLANG_IMAGE` 提供兼容的 ROCm SGLang 基础
@@ -426,7 +491,7 @@ docker run --rm --gpus all --ipc host --shm-size 16g \
 
 ```bash
 GPU_BACKEND=rocm \
-SGLANG_IMAGE=your-rocm-sglang-image:tag \
+SGLANG_IMAGE=rocm/sgl-dev:v0.5.20-rocm724-gfx1151-20260924 \
 bash ci/docker/build.sh sglang-runtime
 GPU_BACKEND=rocm bash ci/docker/build.sh run-sglang ci/sglang/serve_ocr.sh
 ```
