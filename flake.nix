@@ -68,6 +68,8 @@
           };
         in
         (import ./nix/sglang.nix { inherit pkgs; })
+        # Merge the pinned model pull apps into the existing x86_64-linux app set.
+        // (import ./nix/models.nix { inherit pkgs; })
         // {
           dwl-ctl = app;
           default = app;

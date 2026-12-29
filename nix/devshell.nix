@@ -15,6 +15,8 @@ pkgs.mkShellNoCC {
     pkgs.python312
     pkgs.ruff
     pkgs.pre-commit
+    pkgs.radare2
+    pkgs.file
     pkgs.docker-client
     pkgs.gh
     pkgs.jq
@@ -22,10 +24,12 @@ pkgs.mkShellNoCC {
     pkgs.shellcheck
     pkgs.shfmt
     pkgs.nixfmt
+    pkgs.util-linux
   ];
 
   shellHook = ''
     echo "[dwl-ctl] devshell ready"
     echo "submodule: benchmarks/cases/sglang"
+    echo "submodule: third_party/FreeToken"
   '';
 }

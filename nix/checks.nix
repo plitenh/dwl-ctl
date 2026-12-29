@@ -28,6 +28,8 @@ let
         test -f "$root/ci/validation/run_validation.py"
         test -f "$root/ci/sglang/run_ocr_color.py"
         test -f "$root/ci/sglang/serve_ocr.sh"
+        test -f "$root/ci/freetoken/serve_models.sh"
+        test -f "$root/ci/models/pull_models.sh"
         test -f "$root/ci/wayland/wayland_flatpak_steam.sh"
         test -f "$root/nix/sglang.nix"
         test -f "$root/scripts/recycle-sglang-upstream.sh"

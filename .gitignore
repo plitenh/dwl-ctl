@@ -20,5 +20,8 @@ baselines/*.json
 result
 result-*
 .devenv/
+.ignoreme
+.plan
 
 .venv-sglang/
+.venv-models/
