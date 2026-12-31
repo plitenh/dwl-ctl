@@ -2,3 +2,7 @@
 	path = benchmarks/cases/sglang
 	url = https://github.com/plitenh/sglang.git
 	branch = main
+[submodule "FreeToken"]
+	path = third_party/FreeToken
+	url = https://github.com/FlashML-org/FreeToken.git
+	branch = main

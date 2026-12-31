@@ -1,6 +1,6 @@
 # Contributing to dwl-ctl
 
-Repository settings: public, default branch `main`, fork enabled, Issues enabled, Wiki disabled, Projects enabled.
+Repository settings: public, default branch `master`, fork enabled, Issues enabled, Wiki disabled, Projects enabled.
 
 ## Environment
 
@@ -20,7 +20,7 @@ gh repo set-default plitenh/dwl-ctl
 
 ## Branches and commits
 
-- Do not push directly to `main`.
+- Do not push directly to `master`.
 - Branch names: `feat/<topic>`, `fix/<topic>`, `bench/<topic>`, `ci/<topic>`.
 - One PR should change one concern.
 - Use Conventional Commits, for example `feat:`, `fix:`, `bench:`, `ci:`.

@@ -21,6 +21,7 @@ let
     pkgs.protobuf
     pkgs.rustc
     pkgs.uv
+    pkgs.util-linux
     pkgs.zstd
     python
   ];

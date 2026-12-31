@@ -2,10 +2,9 @@ name: ci
 
 on:
   push:
-    branches: [main, ci-docker-unified, flake]
     tags: ['v*']
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
   workflow_dispatch:
     inputs:
       run_real:
@@ -64,6 +63,64 @@ jobs:
       - name: Nix format check
         run: nix fmt -- --check .
 
+  model-pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DWL_CTL_MODEL_ROOT: ${{ github.workspace }}/artifacts/models
+      MODEL_PULL_MODE: metadata
+      MODEL_PULL_TOTAL_TIMEOUT: '60'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: DeterminateSystems/nix-installer-action@v16
+
+      - uses: DeterminateSystems/magic-nix-cache-action@v8
+
+      - name: Pull pinned OCR model metadata
+        run: nix run .#pull-ocr
+
+      - name: Pull pinned Qwen4 model metadata
+        run: nix run .#pull-qwen4
+
+      - name: Pull pinned DaisyRose model metadata
+        run: nix run .#pull-daisy
+
+  freetoken-static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify FreeToken submodule and AMD install path
+        run: |
+          test -f third_party/FreeToken/pyproject.toml
+          test -f third_party/FreeToken/docs/install_amd.md
+          test -x third_party/FreeToken/install.sh
+          grep -q 'gfx1100' third_party/FreeToken/docs/install_amd.md
+          grep -q 'apache-tvm-ffi' third_party/FreeToken/docs/install_amd.md
+
+      - name: Validate FreeToken packaging metadata
+        run: |
+          python - <<'PY'
+          import pathlib
+          import tomllib
+
+          path = pathlib.Path('third_party/FreeToken/pyproject.toml')
+          data = tomllib.loads(path.read_text())
+          deps = data.get('project', {}).get('dependencies', [])
+          assert deps, 'FreeToken pyproject has no dependencies'
+          print('\n'.join(deps))
+          PY
+
+      - name: Shell syntax check
+        run: bash -n ci/freetoken/serve_models.sh
+
   validation:
     runs-on: ubuntu-latest
     steps:
@@ -87,6 +144,10 @@ jobs:
           if-no-files-found: error
 
   recognition-fixtures:
+    if: |
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' &&
+       contains(github.event.pull_request.labels.*.name, 'functions'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -146,7 +207,10 @@ jobs:
         run: bash -n benchmarks/scripts/run_bench.sh
 
   recognition-eval:
-    if: always() && (github.event_name != 'workflow_dispatch' || inputs.run_recognition_eval)
+    if: |
+      (github.event_name == 'workflow_dispatch' && inputs.run_recognition_eval) ||
+      (github.event_name == 'pull_request' &&
+       contains(github.event.pull_request.labels.*.name, 'verify'))
     runs-on: ${{ inputs.runner_label || 'ubuntu-latest' }}
     timeout-minutes: 60
     outputs:
@@ -247,7 +311,10 @@ jobs:
         run: gh release create "$GITHUB_REF_NAME" artifacts/sglang-dist/* --generate-notes
 
   benchmark-gpu:
-    if: github.event_name == 'workflow_dispatch' && inputs.run_benchmark && inputs.benchmark_model_path != ''
+    if: |
+      (github.event_name == 'workflow_dispatch' && inputs.run_benchmark && inputs.benchmark_model_path != '') ||
+      (github.event_name == 'pull_request' &&
+       contains(github.event.pull_request.labels.*.name, 'verify'))
     needs: benchmark-static
     runs-on: ${{ inputs.runner_label || vars.SGLANG_RUNNER_LABEL || 'ubuntu-latest' }}
     timeout-minutes: 240
@@ -285,7 +352,7 @@ jobs:
         run: python -m py_compile ci/sglang/run_ocr_color.py
 
       - name: Shell syntax check
-        run: bash -n ci/docker/build.sh ci/sglang/serve_ocr.sh ci/wayland/wayland_flatpak_steam.sh
+        run: bash -n ci/docker/build.sh ci/sglang/serve_ocr.sh ci/wayland/wayland_flatpak_steam.sh ci/freetoken/serve_models.sh
 
       - name: Docker build script self-check
         run: bash ci/docker/build.sh help
@@ -307,7 +374,10 @@ jobs:
 
   sglang-ocr:
     needs: docker-static
-    if: github.event_name == 'workflow_dispatch' && inputs.run_real
+    if: |
+      (github.event_name == 'workflow_dispatch' && inputs.run_real) ||
+      (github.event_name == 'pull_request' &&
+       contains(github.event.pull_request.labels.*.name, 'verify'))
     runs-on: ${{ inputs.runner_label || vars.SGLANG_RUNNER_LABEL || 'ubuntu-latest' }}
     timeout-minutes: 45
     steps:
@@ -323,7 +393,10 @@ jobs:
 
   wayland-desktop:
     needs: docker-static
-    if: always() && (github.event_name != 'workflow_dispatch' || inputs.run_real)
+    if: |
+      (github.event_name == 'workflow_dispatch' && inputs.run_real) ||
+      (github.event_name == 'pull_request' &&
+       contains(github.event.pull_request.labels.*.name, 'verify'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
