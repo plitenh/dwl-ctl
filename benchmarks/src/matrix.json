@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "suites": [
+    {
+      "id": "pixel-form-latency",
+      "area": "src/recognition/vision",
+      "status": "runnable",
+      "runner": "benchmarks/src/vision/run_pixel_form.py",
+      "metrics": ["latency_ms.p50", "latency_ms.p95", "images_per_second"],
+      "requires": ["dwl-pixel-form", "ci/recognition/cases/*.png"]
+    },
+    {
+      "id": "recognition-and-decision-quality",
+      "area": "src/recognition/ocr,src/recognition/decision",
+      "status": "runnable",
+      "runner": "ci/recognition/evaluate.py",
+      "metrics": [
+        "text_accuracy",
+        "element_f1",
+        "serialization_accuracy",
+        "decision_accuracy",
+        "score"
+      ],
+      "requires": ["dwl-ctl", "dwl-decide", "OpenAI-compatible OCR and text endpoints"]
+    },
+    {
+      "id": "desktop-task-success",
+      "area": "src/capture,src/input,src/recognition",
+      "status": "adapter-needed",
+      "upstream": [
+        "benchmarks/upstream/desktop/osworld",
+        "benchmarks/upstream/desktop/workarena"
+      ],
+      "metrics": ["task_success_rate", "action_success_rate", "steps", "elapsed_ms"],
+      "requires": [
+        "disposable VM",
+        "Wayland compositor",
+        "grim",
+        "/dev/uinput",
+        "agent executor"
+      ]
+    },
+    {
+      "id": "host-baselines",
+      "area": "src/capture,src/input,src/recognition/ocr",
+      "status": "external-baseline",
+      "upstream": [
+        "benchmarks/upstream/system/sysbench",
+        "benchmarks/upstream/system/fio",
+        "benchmarks/upstream/system/iperf3"
+      ],
+      "metrics": [
+        "cpu_events_per_second",
+        "storage_bandwidth",
+        "network_bandwidth",
+        "network_rtt_ms"
+      ],
+      "requires": ["host-specific sysbench, fio, and iperf3 configuration"]
+    },
+    {
+      "id": "agent-tool-use",
+      "area": "src/recognition/decision,src/input,src/capture",
+      "status": "adapter-needed",
+      "upstream": [
+        "benchmarks/upstream/agents/swe-bench",
+        "benchmarks/upstream/agents/agentbench"
+      ],
+      "metrics": ["task_success_rate", "tool_error_rate", "steps", "elapsed_ms"],
+      "requires": ["agent executor", "isolated task environment", "pinned model and prompts"]
+    },
+    {
+      "id": "self-improvement-regression",
+      "area": "src/**",
+      "status": "runnable",
+      "runner": "benchmarks/src/rsi/compare_iterations.py",
+      "metrics": ["overall_score_delta", "component_deltas", "case_regressions"],
+      "requires": [
+        "baseline report from ci/recognition/evaluate.py",
+        "candidate report from the same case set and model revisions"
+      ]
+    }
+  ]
+}
