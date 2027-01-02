@@ -6,3 +6,31 @@
 	path = third_party/FreeToken
 	url = https://github.com/FlashML-org/FreeToken.git
 	branch = main
+[submodule "benchmarks/upstream/desktop/osworld"]
+	path = benchmarks/upstream/desktop/osworld
+	url = https://github.com/xlang-ai/OSWorld.git
+	branch = main
+[submodule "benchmarks/upstream/desktop/workarena"]
+	path = benchmarks/upstream/desktop/workarena
+	url = https://github.com/ServiceNow/WorkArena.git
+	branch = main
+[submodule "benchmarks/upstream/system/sysbench"]
+	path = benchmarks/upstream/system/sysbench
+	url = https://github.com/akopytov/sysbench.git
+	branch = master
+[submodule "benchmarks/upstream/system/fio"]
+	path = benchmarks/upstream/system/fio
+	url = https://github.com/axboe/fio.git
+	branch = master
+[submodule "benchmarks/upstream/system/iperf3"]
+	path = benchmarks/upstream/system/iperf3
+	url = https://github.com/esnet/iperf.git
+	branch = master
+[submodule "benchmarks/upstream/agents/swe-bench"]
+	path = benchmarks/upstream/agents/swe-bench
+	url = https://github.com/SWE-bench/SWE-bench.git
+	branch = main
+[submodule "benchmarks/upstream/agents/agentbench"]
+	path = benchmarks/upstream/agents/agentbench
+	url = https://github.com/THUDM/AgentBench.git
+	branch = main
