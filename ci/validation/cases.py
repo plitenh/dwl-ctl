@@ -13,9 +13,11 @@ import json
 import math
 import pathlib
 import random
-import re
+import subprocess
+import sys
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Any
+from typing import Any
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SGLANG_ROOT = ROOT / "benchmarks" / "cases" / "sglang"
@@ -67,7 +69,7 @@ def case_layer1_dataset_manifest(seed: int, root: pathlib.Path) -> dict[str, Any
 
 
 def _flatten_manifest_args(manifest: dict) -> list[str]:
-    values: list[str] = []
+    values = list(manifest["server"].get("args", []))
     for entry in manifest.get("entries", []):
         values.extend(entry.get("server_args", []))
         values.extend(entry.get("server_override_args", []))
@@ -113,6 +115,17 @@ def case_layer1_baseline_args(seed: int, root: pathlib.Path) -> dict[str, Any]:
     if "--max-running-requests 4" not in all_args:
         raise AssertionError("general baseline must lock --max-running-requests 4")
     return {"required_flags": sorted(required)}
+
+
+def case_layer1_benchmark_profiles(seed: int, root: pathlib.Path) -> dict[str, Any]:
+    # Isolate the recorder's cwd and environment from the parallel CPU checks.
+    suite = root / "ci/validation/test_benchmark_profiles.py"
+    check = subprocess.run(
+        [sys.executable, "-B", str(suite)], check=False, capture_output=True, text=True, timeout=60
+    )
+    if check.returncode:
+        raise AssertionError(check.stderr)
+    return {"suite": suite.name}
 
 
 def case_layer1_gptq_allowlist(seed: int, root: pathlib.Path) -> dict[str, Any]:
@@ -221,6 +234,7 @@ def case_layer2_roofline_model(seed: int, root: pathlib.Path) -> dict[str, Any]:
 CASES: tuple[Case, ...] = (
     Case("manifest-determinism", "layer1", 1, case_manifest_deterministic),
     Case("layer1-baseline-args", "layer1", 2, case_layer1_baseline_args),
+    Case("layer1-benchmark-profiles", "layer1", 2, case_layer1_benchmark_profiles),
     Case("layer1-gptq-allowlist", "layer1", 3, case_layer1_gptq_allowlist),
     Case("layer1-dataset-manifest", "layer1", 2, case_layer1_dataset_manifest),
     Case("layer2-reference-dequant", "layer2", 3, case_layer2_reference_dequant),
